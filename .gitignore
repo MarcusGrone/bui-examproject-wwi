@@ -1,0 +1,22 @@
+# Visual Studio / Analysis Services generated and user-specific files
+.vs/
+**/bin/
+**/obj/
+**/*.settings
+**/*.layout
+
+# Local course/source material – keep Documents/ local unless sharing rights are confirmed
+/Documents/
+
+# Power BI / Excel files can contain embedded data or become large.
+# Prefer committing the PBIP source; review binary files before intentionally sharing.
+*.pbix
+*.xlsx
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.user
+*.suo
+

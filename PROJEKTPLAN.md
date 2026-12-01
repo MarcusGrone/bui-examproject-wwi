@@ -1,0 +1,435 @@
+# PROJEKTPLAN – BUI eksamensprojekt (Wide World Importers)
+
+> **Solo-projekt** · Aflevering af PDF på WiseFlow: **fredag 18/12/2026** · Mundtlig eksamen: **11.–12/1/2027** (20 min.)
+> Kilder: `Documents/Project_description_v3.pdf`, `Documents/Exam info A26.pdf`, kursusslides og `Example BUI Project S20 - for inspiration.pdf`.
+> Kildeoversigt og verificerede modeldata: [PROJECT_REFERENCE.md](PROJECT_REFERENCE.md).
+> Git håndteres **manuelt** af mig (GitHub Desktop) – ingen automatiske commits/pushes.
+
+---
+
+## Mappestruktur (alt åbnes herfra)
+```
+BUI_EXAMPROJECT/
+├─ PROJEKTPLAN.md
+├─ Documents/                     kravspec, slides, eksempelprojekt
+├─ TabularModel/
+│  ├─ WWI_Tabular.slnx            ← åbn denne i Visual Studio
+│  └─ WWI_Tabular/                Model.bim, WWI_Tabular.smproj (deploy-DB = WideWorldImportersTabular)
+├─ PowerBI/                       WWI_Tabular_Live.pbip (+ WWI_StarSchema_Import.pbix)
+├─ Excel/                         WWI_PivotAnalysis.xlsx
+├─ Rapport/
+│  ├─ BUI_Report_WWI.docx         rapporten (engelsk) – skrives løbende
+│  └─ img/                        screenshots til rapporten
+└─ AI-log/                        prompts, chat-eksporter, screenshots (krav 6)
+```
+- VS-projektet er kopieret fra `source\repos\TabularKapitel8` (uden `bin/obj/.vs`) og omdøbt til `WWI_Tabular`. Originalen er urørt og kan slettes, når du har bekræftet, at den nye virker.
+- Modellen er **deployet som `WideWorldImportersTabular`** (1/12-2026) og verificeret: 228.265 salgsrækker, Net Sales = 172.261.341,20. Den gamle DB `TabularKapitel8` ligger stadig på serveren og kan slettes i SSMS.
+
+---
+
+## 0. Status og fund ved overdragelse (verificeret 1/12-2026 via Power BI MCP)
+
+| Emne | Forventet | Faktisk på `localhost\TABULAR` | Handling |
+|---|---|---|---|
+| Deployet database | `WideWorldImportersTabular` | **Findes ikke.** Modellen ligger som **`TabularKapitel8`** | Beslut navn (se 0.1) |
+| VS-projekt | `tabularproject` | Den rigtige model ligger i `source\repos\TabularKapitel8\TabularKapitel8\Model.bim`. Workspace-DB'en `Tabularproject_…` er **tom** (0 tabeller), og `TabularProject1\Model.bim` er tom (249 bytes) | Arbejd videre i `TabularKapitel8`-projektet |
+| Stjerneskema | Fact Sale + 4 dim. | ✅ `Fact Sale` (228.265 rækker), `Dimension City/Customer/Date/Stock Item` | – |
+| Relationer | 1:* | ✅ 4 aktive + 2 **inaktive** (`Delivery Date Key`→Date, `Bill To Customer Key`→Customer) | Bruges til `USERELATIONSHIP` |
+| Date Table markeret | Ja | ❌ **Ikke markeret** i `Model.bim` (ingen `dataCategory: Time`) | Ret (Fase 1) |
+| Surrogatnøgler skjult | Ja | ⚠️ Kun FK'er i faktatabellen er skjult. `Bill To Customer Key`, `Delivery Date Key`, `Salesperson Key`, `Sale Key`, `Lineage Key` og alle nøgler/`Valid From/To` i dimensionerne er synlige | Ret (Fase 1) |
+| Measures | – | 9 stk. findes allerede (se 3.1) | Udbyg |
+| Hierarkier / KPI'er / Calc. groups / Partitions | – | ❌ Ingen | Tilføj |
+| Compatibility level | – | 1500 (understøtter calculation groups) | – |
+| MCP-forbindelse | `localhost\TABULAR` | MCP afviser hostnavnet `lenovo-mg`; **`localhost\TABULAR` virker** | Brug `localhost\TABULAR` i MCP (eller sæt env-var `PBI_MODELING_MCP_ALLOWED_CONNECTION_HOSTS=lenovo-mg` og genstart MCP) |
+
+### 0.1 Beslutning: databasenavn ✅
+- Besluttet og udført: projektets deploy-database er sat til `WideWorldImportersTabular`, og modellen er deployet og processeret. Alle forbindelser bruger dette navn.
+
+### 0.2 Data-indsigter der styrer designet
+- Data dækker **1/1-2013 → 31/5-2016** (Date-dimensionen går til 31/12-2016). **2016 er et halvt år** → almindelig YoY giver **−58 %** for 2016, mens en *sammenlignelig* YoY (jan–maj vs. jan–maj) giver **−0,2 %**. Dette er en god "area of concern"/læring i rapporten.
+- Profitmargin er meget stabil: **≈ 49,7–49,9 %** pr. år. Historisk vækst: **+9,2 % (2014)**, **+8,1 % (2015)** → realistisk KPI-mål = **+8 %**.
+- **Ca. 37 % af salgslinjerne (84.297 rækker, 63,5 mio.) har kunden "Unknown"** (Customer Key 0). Alle kendte kunder tilhører enten *Tailspin Toys* eller *Wingtip Toys* (Category = Novelty Shop). → Datakvalitets-pointe + filter i visuals.
+- Chiller-varer sælges kun i 2016 (≈ 5 % af salget).
+- 9 Sales Territories (inkl. "External" og "N/A"); kun USA. Brand har kun 2 værdier → ikke egnet som hierarkiniveau.
+- Gennemsnitlig leveringstid er 1 dag → leveringsanalyse er uinteressant; drop den som hovedanalyse.
+
+---
+
+## 1. Scope
+
+### 1.1 Kravspecifikationen (v3) – hvad *skal* med
+Projektet skal indeholde noget fra hver lektion:
+1. Business requirement definition process
+2. Den dimensionelle model og Power BI
+3. Tabular modelling + DAX (dimensional **og transactional**)
+4. Excel-visualiseringer af tabular-modellen (Pivot table)
+5. Power BI-visualiseringer af tabular-modellen
+6. Eksempler på brug af AI i BI-projektet + refleksioner
+
+Rapport: forside (projektnavn, kursus, navn + studienr., dato), del 1 = forretningskrav/analyser/fakta/dimensioner/data mart-skema, del 2 = emner (kort teori → implementering med screenshots/kode). **Max 40 sider.** Til eksamen: PDF, VS-projekt, PBI-fil(er), AI-logs klar på computeren.
+
+### 1.2 Hvad vi tager med fra eksempelprojektet (S20)
+| Fra eksemplet | Vores version |
+|---|---|
+| Ikke-funktionelle krav + tabel: business process → analytics → facts → dimensions | Ja, men skrevet ud fra roller (CEO, Sales Manager, …) og koblet til konkrete measures/visuals (sporbarhed) |
+| Stjerneskema (Sale) | Ja – `Fact.Sale` + City, Customer, Date, Stock Item (+ evt. Employee) |
+| Power BI: slicers, bubble map, gauge, pie/donut, scatter | Ja – på tabular-modellen via Live Connection |
+| "Override context" (% af total med `ALL`) | Ja |
+| Time analytics (YTD, samme periode sidste år, vækst med VAR) | Ja + rullende 12 mdr., sammenlignelig YoY, calc group |
+| Hierarkier (Date, City, Stock Item) | Ja – i tabular-modellen |
+| KPI (status/trend) | Ja – som tabular-KPI (ikke MDX) |
+| Partitions (før/efter et år) | Ja – 2 partitions på `Fact Sale` |
+| `RELATED` / `LOOKUPVALUE` kolonner | Ja |
+| Roles (sikkerhed) | *Nice-to-have* (1 simpel rolle) |
+
+### 1.3 Hvad vi aktivt fravælger (solo-afgrænsning)
+| Fravalgt | Begrundelse |
+|---|---|
+| Multidimensionel kube / MDX / SSDT-cube | Ikke i v3-kravene; tabular er kursets fokus. Nævnes kun teoretisk (tabular vs. multidimensional) |
+| SSRS (paginated/mobile reports, web portal KPI'er) | Ikke i v3-kravene |
+| SSIS / egen ETL og eget data mart i SSMS | `WideWorldImportersDW` er allerede et DW – vi bruger det direkte og dokumenterer datamart-skemaet |
+| Flere faktatabeller i tabular-modellen (Order, Purchase, Stock Holding …) | Sale er obligatorisk og nok. Ordre-aspektet dækkes i stedet af den lille *transaktionelle* model |
+| Perspectives, translations, avanceret RLS, incremental refresh | Overkill for én person |
+| Fabric / Copilot i Power BI Service | Ikke gratis; vi bruger VS Code + GitHub Copilot + Power BI MCP (kursets "free setup") |
+
+### 1.4 Antagelse der bør bekræftes med underviser
+"Tabular modelling + DAX (dimensional **and transactional**)" fortolkes som: én tabular-model på DW'et (dimensionel) **og** én lille tabular-model på OLTP-databasen `WideWorldImporters` (transaktionel). Servicekontoen har allerede `db_datareader` på begge. Den transaktionelle model holdes bevidst lille (se 3.9).
+
+---
+
+## 2. Forretningskrav (del 1 af rapporten)
+
+### 2.1 Ikke-funktionelle krav (fra opgaven)
+- NFR1: Se, analysere og overvåge salgsinformation med drill-down.
+- NFR2: Multidimensionel analyse på salg (og evt. ordrer/transaktioner).
+- NFR3: Hurtig navigation i data, så brugeren opdager nye "areas of concern".
+
+### 2.2 Forretningsspørgsmål → measures → visuals (sporbarhedsmatrix)
+| ID | Rolle | Spørgsmål | Measures / felter | Hvor |
+|---|---|---|---|---|
+| R1 | CEO | Hvordan udvikler omsætning og profit sig over tid – og når vi vækstmålet? | Total Net Sales, Total Profit, YoY Growth % (Comparable), Sales KPI | PBI side 1, Excel |
+| R2 | Finance Manager | Er profitmarginen stabil, og hvor ligger den under målet? | Profit Margin %, Margin KPI, Profit YTD | PBI side 1 + 3 |
+| R3 | Sales Manager | Hvilke salgsområder/stater driver salget, og hvor stor er deres andel? | Regional Sales Share %, Geography-hierarki | PBI side 2 |
+| R4 | Sales Manager | Hvilke sælgere bidrager mest? *(kræver Dimension Employee)* | Salesperson Share % | PBI side 2 (valgfri) |
+| R5 | Marketing / Produkt | Hvilke varer, prisbånd og farver giver mest profit? Hvor stor er chiller-andelen? | Total Profit, Price Band, Chiller Sales Share % | PBI side 3 |
+| R6 | Marketing | Hvordan fordeler salget sig på buying groups og "Unknown"-kunder? Hvem er topkunderne? | Sales Known Customers, Customer Rank, Customer Type | PBI side 4 |
+| R7 | Order Manager | Hvor godt opfylder vi ordrer, og hvor mange backorders har vi? | Fill Rate %, Backorder Count | Transaktionel model + Excel |
+
+### 2.3 Bus matrix (til rapporten)
+| Business process | Date | Customer | City | Stock Item | Employee |
+|---|---|---|---|---|---|
+| Sale (`Fact.Sale`, grain = én fakturalinje) | ✔ (Invoice/Delivery) | ✔ (Customer/Bill To) | ✔ | ✔ | ✔ (Salesperson) |
+| Order (OLTP: `Sales.Orders`/`OrderLines`) | ✔ | ✔ | – | ✔ | ✔ |
+
+---
+
+## 3. Tabular-model – tjekliste (Visual Studio 2022, `Model.bim`)
+
+> **Arbejdsgang:** Åbn `TabularModel\WWI_Tabular.slnx` → åbn `Model.bim` → udfør punkterne → **Build → Deploy** → test i Excel/PBI.
+> **Measures** indtastes i measure grid (under faktatabellen) i formatet `Navn:=udtryk`.
+> **Kalkulerede kolonner:** vælg tabellen → *Add Column* → skriv `=udtryk` i formellinjen → omdøb kolonnen.
+> Alle DAX-udtryk nedenfor er **testet mod den deployede model** via `DEFINE MEASURE`-forespørgsler (MCP), undtagen calc group/KPI-opsætning, som er GUI-baseret.
+> Anbefaling: læg measures i *Display Folders*: `1 Base`, `2 Calculate`, `3 Time Intelligence`, `4 KPI`.
+
+### 3.1 Eksisterende measures (behold)
+`Total Net Sales`, `Total Profit`, `Profit Margin %`, `Chiller Sales`, `Chiller Sales Share %`, `Sales Prior Year`, `YoY Sales Growth %`, `Sales YTD`, `Regional Sales Share %`.
+
+### 3.2 Fase 1 – Rettelser/oprydning (≈ 1 time)
+- [ ] **Markér Date Table:** vælg `Dimension Date` → menu *Extensions → Table → Date → Mark As Date Table* → kolonne `Date`.
+- [ ] **Sort by Column:** `Dimension Date[Month]` og `[Short Month]` → *Sort By Column* = `Calendar Month Number`.
+- [ ] **Skjul tekniske kolonner** (højreklik → *Hide from Client Tools*):
+  - `Fact Sale`: `Sale Key`, `Bill To Customer Key`, `Delivery Date Key`, `Salesperson Key`, `Lineage Key`
+  - `Dimension City`: `City Key`, `WWI City ID`, `Valid From`, `Valid To`, `Lineage Key`
+  - `Dimension Customer`: `Customer Key`, `WWI Customer ID`, `Valid From`, `Valid To`, `Lineage Key`
+  - `Dimension Stock Item`: `Stock Item Key`, `WWI Stock Item ID`, `Valid From`, `Valid To`, `Lineage Key`
+- [ ] **Valuta:** WWI er en amerikansk virksomhed → skift formatet på beløbs-measures fra `kr.` til **Currency, $ English (United States)**, 0 decimaler.
+- [ ] **Blanke i stedet for 0:** ret 0-fallback'et i eksisterende procent-measures, så tomme perioder ikke vises som 0 % (ellers giver calc group'en −100 % for måneder uden data):
+```dax
+Profit Margin %:=DIVIDE([Total Profit], [Total Net Sales])
+Chiller Sales Share %:=DIVIDE([Chiller Sales], [Total Net Sales])
+Regional Sales Share %:=DIVIDE([Total Net Sales], CALCULATE([Total Net Sales], ALL('Dimension City')))
+```
+
+### 3.3 Fase 2 – Kalkulerede kolonner (row context, `RELATED`, `LOOKUPVALUE`, `SWITCH`)
+| Tabel | Kolonnenavn | Udtryk |
+|---|---|---|
+| Dimension Date | `Quarter` | `="Q" & ROUNDUP('Dimension Date'[Calendar Month Number] / 3, 0)` |
+| Dimension Date | `Year Month` | `=FORMAT('Dimension Date'[Date], "YYYY-MM")` |
+| Dimension Stock Item | `Price Band` | se nedenfor |
+| Dimension Customer | `Customer Type` | `=IF('Dimension Customer'[Customer Key] = 0, "Unknown customer", "Known customer")` |
+| Fact Sale | `Sales Territory` | `=RELATED('Dimension City'[Sales Territory])` *(RELATED – aktiv relation)* |
+| Fact Sale | `Bill To Customer Name` | `=LOOKUPVALUE('Dimension Customer'[Customer], 'Dimension Customer'[Customer Key], 'Fact Sale'[Bill To Customer Key])` *(LOOKUPVALUE – relationen er inaktiv, så RELATED virker ikke)* |
+| Fact Sale | `Line Profit Margin` | `=DIVIDE('Fact Sale'[Profit], 'Fact Sale'[Total Excluding Tax])` |
+
+```dax
+=SWITCH(
+    TRUE(),
+    'Dimension Stock Item'[Unit Price] < 10,  "1 Low (<10)",
+    'Dimension Stock Item'[Unit Price] < 50,  "2 Medium (10-50)",
+    'Dimension Stock Item'[Unit Price] < 200, "3 High (50-200)",
+    "4 Premium (200+)"
+)
+```
+Rapportpointe: kolonner beregnes ved processering og gemmes i hukommelsen; measures beregnes on-the-fly.
+
+### 3.4 Fase 2 – Hierarkier (Diagram view → højreklik tabel → *Create Hierarchy*)
+- [ ] `Dimension Date` → **Calendar**: `Calendar Year` › `Quarter` › `Month` › `Date`
+- [ ] `Dimension City` → **Geography**: `Sales Territory` › `State Province` › `City`
+- [ ] `Dimension Customer` → **Customer Hierarchy**: `Buying Group` › `Customer`
+- [ ] `Dimension Stock Item` → **Product**: `Price Band` › `Color` › `Stock Item`
+
+### 3.5 Fase 3 – Basis-measures (aggregering + iterator)
+```dax
+Total Sales Incl Tax:=SUM('Fact Sale'[Total Including Tax])
+Total Quantity:=SUM('Fact Sale'[Quantity])
+Invoice Count:=DISTINCTCOUNT('Fact Sale'[WWI Invoice ID])
+Avg Sales per Invoice:=DIVIDE([Total Net Sales], [Invoice Count])
+Gross Sales (SUMX):=SUMX('Fact Sale', 'Fact Sale'[Quantity] * 'Fact Sale'[Unit Price])
+Customer Count:=CALCULATE(DISTINCTCOUNT('Fact Sale'[Customer Key]), 'Dimension Customer'[Customer Key] <> 0)
+```
+(`Gross Sales (SUMX)` = `Total Net Sales` – godt eksempel på iterator vs. SUM og på at kontrollere en beregning mod en kendt kilde.)
+
+### 3.6 Fase 3 – `CALCULATE`, filterkontekst og relationer
+```dax
+Sales Known Customers:=CALCULATE([Total Net Sales], 'Dimension Customer'[Customer Key] <> 0)
+Sales Tailspin Toys:=CALCULATE([Total Net Sales], 'Dimension Customer'[Buying Group] = "Tailspin Toys")
+Sales Share of Total %:=DIVIDE([Total Net Sales], CALCULATE([Total Net Sales], ALL('Fact Sale')))
+Sales Share of Selection %:=DIVIDE([Total Net Sales], CALCULATE([Total Net Sales], ALLSELECTED()))
+Sales by Delivery Date:=CALCULATE([Total Net Sales], USERELATIONSHIP('Fact Sale'[Delivery Date Key], 'Dimension Date'[Date]))
+Sales by Bill To Customer:=CALCULATE([Total Net Sales], USERELATIONSHIP('Fact Sale'[Bill To Customer Key], 'Dimension Customer'[Customer Key]))
+Undelivered Lines:=CALCULATE(COUNTROWS('Fact Sale'), ISBLANK('Fact Sale'[Delivery Date Key]))
+Customer Rank:=IF(HASONEVALUE('Dimension Customer'[Customer]), RANKX(ALLSELECTED('Dimension Customer'[Customer]), [Total Net Sales]))
+```
+Bemærk: "Unknown" bliver rang 1 → filtrér `Customer Type = "Known customer"` i topkunde-visuals.
+
+### 3.7 Fase 3 – Time Intelligence
+```dax
+Last Sale Date:=CALCULATE(MAX('Fact Sale'[Invoice Date Key]), ALL('Fact Sale'))
+Sales QTD:=TOTALQTD([Total Net Sales], 'Dimension Date'[Date])
+Sales MTD:=TOTALMTD([Total Net Sales], 'Dimension Date'[Date])
+Profit YTD:=TOTALYTD([Total Profit], 'Dimension Date'[Date])
+Sales Previous Year (PREVIOUSYEAR):=CALCULATE([Total Net Sales], PREVIOUSYEAR('Dimension Date'[Date]))
+Sales Previous Month:=CALCULATE([Total Net Sales], PREVIOUSMONTH('Dimension Date'[Date]))
+MoM Growth %:=VAR PM = [Sales Previous Month] RETURN IF(NOT ISBLANK(PM), DIVIDE([Total Net Sales] - PM, PM))
+```
+Sammenlignelige perioder (håndterer at 2016 slutter 31/5):
+```dax
+Sales PY Comparable:=
+VAR LastSaleDate = [Last Sale Date]
+VAR CurrentDates = FILTER(VALUES('Dimension Date'[Date]), 'Dimension Date'[Date] <= LastSaleDate)
+RETURN CALCULATE([Total Net Sales], SAMEPERIODLASTYEAR(CurrentDates))
+
+YoY Growth % (Comparable):=
+VAR PY = [Sales PY Comparable]
+RETURN IF(NOT ISBLANK(PY), DIVIDE([Total Net Sales] - PY, PY))
+
+Sales PY YTD:=
+VAR LastSaleDate = [Last Sale Date]
+VAR YtdDates = FILTER(DATESYTD('Dimension Date'[Date]), 'Dimension Date'[Date] <= LastSaleDate)
+RETURN CALCULATE([Total Net Sales], SAMEPERIODLASTYEAR(YtdDates))
+
+Sales Rolling 12M:=
+VAR LastSaleDate = [Last Sale Date]
+VAR FirstVisibleDate = MIN('Dimension Date'[Date])
+VAR LastVisibleDate = MIN(MAX('Dimension Date'[Date]), LastSaleDate)
+RETURN
+    IF(
+        NOT ISBLANK(FirstVisibleDate) && FirstVisibleDate <= LastSaleDate,
+        CALCULATE([Total Net Sales], DATESINPERIOD('Dimension Date'[Date], LastVisibleDate, -12, MONTH))
+    )
+```
+Testresultater (til rapporten): 2014 YoY = +9,2 %, 2015 = +8,1 %, 2016 naiv = −58,1 % vs. **sammenlignelig = −0,2 %**.
+
+### 3.8 Fase 4 – KPI'er og Calculation Group
+**Target-measure:**
+```dax
+Sales Target:=[Sales PY Comparable] * 1.08
+Margin Target:=0.50
+```
+- [ ] **KPI 1 – Sales KPI:** i measure grid højreklik `Total Net Sales` → *Create KPI…* → Target = measure `Sales Target` → status-thresholds (pct. af target): rød < **95 %**, gul 95–100 %, grøn ≥ **100 %** → vælg ikonstil.
+- [ ] **KPI 2 – Margin KPI:** på `Profit Margin %` → Target = `Margin Target` → rød < **49 %**, gul 49–50 %, grøn ≥ **50 %**.
+
+**Calculation group** (*Tabular Model Explorer → højreklik Calculation Groups → New Calculation Group*):
+- [ ] Navn: `Time Intelligence`; omdøb kolonnen til `Time Calculation`.
+- [ ] Calculation items (Ordinal i parentes):
+
+| Item | Expression |
+|---|---|
+| Current (0) | `SELECTEDMEASURE()` |
+| YTD (1) | `CALCULATE(SELECTEDMEASURE(), DATESYTD('Dimension Date'[Date]))` |
+| QTD (2) | `CALCULATE(SELECTEDMEASURE(), DATESQTD('Dimension Date'[Date]))` |
+| PY (3) | `CALCULATE(SELECTEDMEASURE(), SAMEPERIODLASTYEAR('Dimension Date'[Date]))` |
+| YoY (4) | se nedenfor |
+| YoY % (5) | se nedenfor + **Format String Expression** = `"0.0%"` |
+
+```dax
+-- YoY
+VAR Cur = SELECTEDMEASURE()
+VAR PY = CALCULATE(SELECTEDMEASURE(), SAMEPERIODLASTYEAR('Dimension Date'[Date]))
+RETURN IF(NOT ISBLANK(Cur) && NOT ISBLANK(PY), Cur - PY)
+
+-- YoY %
+VAR Cur = SELECTEDMEASURE()
+VAR PY = CALCULATE(SELECTEDMEASURE(), SAMEPERIODLASTYEAR('Dimension Date'[Date]))
+RETURN IF(NOT ISBLANK(Cur) && NOT ISBLANK(PY), DIVIDE(Cur - PY, PY))
+```
+⚠️ Når en calculation group tilføjes, sætter VS `DiscourageImplicitMeasures = true` → numeriske kolonner kan ikke længere trækkes direkte ind som auto-sum i Excel/PBI. Derfor skal alle analyser bruge eksplicitte measures (det gør vi). God eksamenspointe.
+
+### 3.9 Fase 4 – Partitions, (valgfri) rolle og (valgfri) Employee-dimension
+- [ ] **Partitions** (*Extensions → Table → Partitions…* på `Fact Sale`): kopiér den eksisterende partition, så der er to:
+  - `Sale 2013-2014`:
+    ```m
+    let
+        Source = #"SQL/localhost\TABULAR;WideWorldImportersDW",
+        Fact_Sale = Source{[Schema="Fact",Item="Sale"]}[Data],
+        Filtered = Table.SelectRows(Fact_Sale, each [Invoice Date Key] < #date(2015, 1, 1))
+    in
+        Filtered
+    ```
+  - `Sale 2015-2016`: samme, men `each [Invoice Date Key] >= #date(2015, 1, 1)`
+  - Slet den oprindelige partition, *Process Table*, og kontroller at `COUNTROWS('Fact Sale')` stadig = **228.265**.
+- [ ] *(Nice-to-have)* **Rolle** `Southeast Sales Manager` (Read) med row filter på `Dimension City`: `='Dimension City'[Sales Territory] = "Southeast"`. Test via *Analyze in Excel* → *Role*.
+- [ ] *(Bør – giver R4)* **Dimension Employee:** *Import From Data Source* → `Dimension.Employee` → relation `Fact Sale[Salesperson Key]` → `Dimension Employee[Employee Key]`. Skjul nøgler. Measure:
+  ```dax
+  Salesperson Share %:=DIVIDE([Total Net Sales], CALCULATE([Total Net Sales], ALL('Dimension Employee')))
+  ```
+  *(Ikke testet endnu – tabellen findes ikke i modellen; navnet afhænger af importen.)*
+
+### 3.10 Fase 5 – Transaktionel model (lille, separat VS-projekt)
+- [ ] Nyt projekt `WWI_Transactional` (Analysis Services Tabular, compatibility 1500, workspace = `localhost\TABULAR`), deploy-DB `WideWorldImportersTransactional`.
+- [ ] Importér fra `WideWorldImporters`: `Sales.Orders`, `Sales.OrderLines`, `Sales.Customers`, `Warehouse.StockItems`. Relationer: OrderLines→Orders (OrderID), Orders→Customers (CustomerID), OrderLines→StockItems (StockItemID).
+- [ ] Measures (normaliseret OLTP-skema → DAX skal navigere via relationer; kolonnenavne verificeres efter import):
+  ```dax
+  Order Count:=DISTINCTCOUNT('Orders'[OrderID])
+  Ordered Quantity:=SUM('OrderLines'[Quantity])
+  Picked Quantity:=SUM('OrderLines'[PickedQuantity])
+  Fill Rate %:=DIVIDE([Picked Quantity], [Ordered Quantity])
+  Backorder Count:=CALCULATE(COUNTROWS('Orders'), NOT ISBLANK('Orders'[BackorderOrderID]))
+  Order Value:=SUMX('OrderLines', 'OrderLines'[Quantity] * 'OrderLines'[UnitPrice])
+  ```
+- [ ] *(Valgfrit)* Sæt modellen i **DirectQuery** og dokumentér forskellen til Import (realtid vs. hukommelse, begrænsninger).
+- Rapportpointe: sammenlign DAX/model-kompleksitet på OLTP (mange tabeller, ingen date-dimension, ingen surrogatnøgler) vs. DW-stjerneskemaet.
+
+### 3.11 Definition of Done for modellen
+- [ ] Deploy uden fejl; `Process Full` OK.
+- [ ] Alle measures giver samme tal som kontrol-SQL i SSMS for ét år (fx 2015: Net Sales = 53.991.490,45, Profit = 26.957.600,65).
+- [ ] Testet i Excel PivotTable med Calendar-hierarki og calc group.
+- [ ] Screenshots taget løbende til rapporten (`Rapport/img/`).
+
+---
+
+## 4. Excel (Pivot) – plan
+- [ ] Excel → *Data → Get Data → From Database → From Analysis Services* → `localhost\TABULAR` → databasen.
+- [ ] **Ark 1 "Salg over tid":** PivotTable rækker = Calendar-hierarki, værdier = Total Net Sales, Profit Margin %, YoY Growth % (Comparable); PivotChart (søjle + linje); **Timeline** på Date; slicer på Sales Territory.
+- [ ] **Ark 2 "Calc group":** rækker = Customer Hierarchy, kolonner = `Time Calculation` (Current/YTD/PY/YoY %), værdi = Total Net Sales.
+- [ ] **Ark 3 "KPI":** vis Sales KPI og Margin KPI (Value/Goal/Status) pr. år/kvartal.
+- [ ] *(Valgfrit)* Ark med den transaktionelle model (Fill Rate % pr. måned/kunde).
+- [ ] Lille "Excel dashboard": slicers forbundet til flere pivots (*Report Connections*), skjul feltknapper.
+
+---
+
+## 5. Power BI – plan
+
+### 5.1 To filer (dækker to lektioner)
+| Fil | Forbindelse | Formål (krav) | Omfang |
+|---|---|---|---|
+| `PowerBI/WWI_StarSchema_Import.pbix` | **Import** direkte fra `WideWorldImportersDW` (SQL) | "Dimensional model and Power BI": relationer bygget i PBI, en kalkuleret kolonne + et par measures i PBI | 1–2 sider (lille) |
+| `PowerBI/WWI_Tabular_Live.pbip` | **Live Connection** til tabular-modellen | "Power BI visualizations of a tabular model" – hoveddashboardet | 4 sider + drillthrough + tooltip |
+
+Eksamenspointe: med Live Connection kan man **kun lave report-level measures** i PBI – ikke kalkulerede kolonner, relationer eller Power Query. Derfor findes Import-filen til at vise PBI-modellering.
+
+### 5.2 Opsætningsguide – Power BI Desktop Live Connection
+1. Power BI Desktop → *Get data → Analysis Services*.
+2. Server: `localhost\TABULAR` · Database: `WideWorldImportersTabular` · vælg **Connect live** → OK → vælg `Model`.
+3. Kontrollér nederst til højre: *"Connected live to the Analysis Services database"*.
+4. *File → Options → Preview features*: slå **Power BI Project (.pbip) save option** og **PBIR-format** til → *File → Save as* → `PowerBI/WWI_Tabular_Live.pbip`. (Kursusråd: gem som projektfil, så Copilot kan arbejde med visuals; **skift ikke filnavn undervejs**.)
+
+### 5.3 Hvordan vi bruger AI/MCP (realistisk arbejdsdeling)
+- **Power BI MCP (`powerbi-authoring`)** forbinder til `localhost\TABULAR` og bruges til at: læse modellen, **teste/validere DAX** med forespørgsler, finde indsigter til tekst og titler, og dokumentere modellen. (Measures skrives fortsat i VS/`Model.bim` – ændringer direkte på serveren overskrives ved næste deploy.)
+- **Visuals:** MCP-serveren arbejder på semantiske modeller, ikke rapportlayout. Rapporten bygges derfor ved, at jeg (AI) redigerer `.pbip`-rapportdefinitionen (`*.Report/definition/pages/...`) i VS Code, og du genåbner filen i Desktop for at se/justere. Du laver finjustering og validerer ("human in the loop").
+- For Import-filen kan MCP forbinde til Desktops lokale instans (*ListLocalInstances*) og oprette measures/relationer direkte.
+- Alle prompts/svar logges (se afsnit 7).
+
+### 5.4 Sider og visuals (Live-filen)
+Fælles på alle sider: slicers for **Calendar Year** og **Sales Territory** (synkroniserede), knap-navigation mellem sider, titel der besvarer et forretningsspørgsmål.
+
+| Side | Krav | Visuals |
+|---|---|---|
+| **1. Overblik (CEO)** | R1, R2 | 4 **cards** (Net Sales, Profit, Margin %, Invoice Count) · **KPI-visual** (Total Net Sales vs. Sales Target) · **gauge** (Margin vs. 50 %) · **line/column chart** Net Sales + Sales PY Comparable pr. måned (drill-down Calendar-hierarki) |
+| **2. Geografi & sælgere** | R3, R4 | **Map/bubble map** (State Province, størrelse = Net Sales) · **bar chart** Sales Territory med Regional Sales Share % · **matrix** Geography-hierarki med drill-down · *(hvis Employee)* **donut** Salesperson Share % |
+| **3. Produkter** | R5 | **Scatter** (Total Quantity vs. Total Profit pr. Stock Item, størrelse = Net Sales) · **bar** Top 10 Stock Items efter Profit (Top N-filter) · **treemap** Color · **donut** Chiller vs. Dry · **column** Price Band |
+| **4. Kunder** | R6 | **Pie** Customer Type (Known vs. Unknown – datakvalitet) · **stacked column** Buying Group pr. år · **matrix** med calc group (`Time Calculation` på kolonner) · **table** topkunder med Customer Rank |
+| **Drillthrough: Kundedetaljer** | NFR1/NFR3 | Højreklik kunde → kort + linje over tid + top-varer for kunden |
+| **Tooltip-side** | Storytelling | Mini-trend (Net Sales pr. måned) vist ved hover på kort/bar |
+
+Interaktivitet der skal demonstreres og screenshottes: slicer, cross-filter/cross-highlight, drill-down i hierarki, drillthrough, tooltip-side, knapper/bookmarks.
+
+### 5.5 Import-filen (lille)
+- Hent `Fact.Sale`, `Dimension.Date`, `Dimension.City`, `Dimension.Customer`, `Dimension.Stock Item` fra SQL (Import).
+- Opret relationerne i *Model view* (screenshot af stjerneskemaet = data mart-diagram til rapporten).
+- 1 kalkuleret kolonne (fx `Price Band`) + 2–3 measures i PBI, 1 side med et par visuals.
+- Rapportpointe: Import vs. Live vs. DirectQuery (hvornår bruges hvad).
+
+---
+
+## 6. Tidsplan (fra 1/12 til aflevering 18/12)
+| Periode | Fase | Leverance |
+|---|---|---|
+| Tir 1/12 – ons 2/12 | 0–1 | DB-navn afklaret, Date table markeret, oprydning, formater |
+| Ons 2/12 – fre 4/12 | 2–4 | Kolonner, hierarkier, alle measures, KPI'er, calc group, partitions deployet |
+| Lør 5/12 – søn 6/12 | 5 | Transaktionel model + evt. Employee-dimension |
+| Man 7/12 – tir 8/12 | Excel | 3 pivot-ark + dashboard |
+| Ons 9/12 – lør 12/12 | Power BI | Import-fil + Live-fil (4 sider + drillthrough/tooltip) |
+| Løbende, færdig 16/12 | Rapport | Afsnit skrives efter hver fase; 16–17/12 korrektur, PDF |
+| **Fre 18/12** | Aflevering | PDF på WiseFlow |
+| Jan 2027 | Eksamen | Øv eksamensspørgsmål (Exam info A26), demo-gennemløb |
+
+---
+
+## 7. AI-dokumentation (krav 6)
+- Gem GitHub Copilot-chatlogs (eksport fra VS Code) + screenshots i `AI-log/` med dato.
+- Før en kort log pr. session: *prompt → hvad AI foreslog → hvad jeg validerede/ændrede → refleksion*.
+- Allerede nu dokumenterbart: AI fandt via MCP at DB-navnet ikke matchede, at Date table ikke var markeret, at 2016 er et halvt år (misvisende YoY), og at 37 % af salget har ukendt kunde – og alle DAX-measures blev testet mod serveren før brug.
+- Refleksionstemaer (Session 10/12): AI som mentor vs. "illusion of understanding", human in the loop, validering (matcher tal en betroet kilde?), sikkerhed (MCP-adgang til lokale filer/servere, host-allowlist), omkostning/tokens, hallucinationer, "AI-ready semantic models" (klare navne, beskrivelser).
+
+---
+
+## 8. Disposition for rapporten (max 40 sider)
+| # | Afsnit | Indhold | Sider |
+|---|---|---|---|
+| – | Forside | Projektnavn, *Business Intelligence (BUI)*, navn + studienr., dato | 1 |
+| – | Indholdsfortegnelse | | 1 |
+| 1 | Introduktion | WWI-casen, BI-processen, OLTP vs. DW, afgrænsning (solo) | 2 |
+| **Del 1** | | | |
+| 2 | Forretningskrav | Metode (interview/roller), NFR'er, forretningsspørgsmål R1–R7, business process, bus matrix | 4 |
+| 3 | Dimensionel model | Stjerneskema (diagram), grain, fakta (additive measures), dimensioner, SCD (Valid From/To), role-playing date, data mart-skema | 3 |
+| **Del 2** | | | |
+| 4 | Stjerneskema i Power BI (Import) | Kort teori, relationer i PBI, kalkuleret kolonne, visuals | 2 |
+| 5 | Tabular-model (SSAS) | Tabular vs. multidimensional, VertiPaq, Import vs. DirectQuery, datakilde/import, deploy/process, relationer (aktive/inaktive), hierarkier, partitions, (rolle) | 5 |
+| 6 | DAX | Row vs. filter context, kalkulerede kolonner (RELATED/LOOKUPVALUE/SWITCH), aggregater & iteratorer, CALCULATE/ALL/ALLSELECTED/USERELATIONSHIP, time intelligence (inkl. sammenlignelig YoY), KPI'er, calculation group – dimensionel **og** transaktionel model | 7 |
+| 7 | Excel | Forbindelse, PivotTable/-Chart, hierarkier, slicers/timeline, KPI, calc group | 3 |
+| 8 | Power BI på tabular-modellen | Live Connection, sider/visuals pr. krav, interaktivitet, drillthrough/tooltip, storytelling, fund/indsigter | 6 |
+| 9 | AI i BI-projektet | Setup (VS Code + Copilot + Power BI MCP), eksempler (prompts/resultater/screenshots), refleksion: fordele/ulemper, do's & don'ts, human in the loop, test/validering | 4 |
+| 10 | Konklusion | Opfyldelse af krav, læring, videre arbejde | 1 |
+| – | Bilag | Komplet DAX-liste, AI-log-uddrag | – |
+
+Rapporten skrives løbende direkte i `Rapport/BUI_Report_WWI.docx` (engelsk). Den indeholder allerede forside, indholdsfortegnelse, alle overskrifter og udkast til kapitel 1–3 og 9.1–9.2. Orange `[TO WRITE]`-tekst markerer, hvad der mangler, og grå `[Figure: …]` markerer pladsholdere til screenshots. Opdatér indholdsfortegnelsen med højreklik → *Update Field*. Hvert afsnit følger skabelonen: **kort teori → implementering → screenshot/kode → begrundelse/indsigt**.
+
+---
+
+## 9. Samlet tjekliste
+- [x] Projektet samlet i `BUI_EXAMPROJECT` (TabularModel, PowerBI, Excel, Rapport, AI-log)
+- [x] 0.1 Databasenavn afklaret og redeployet som `WideWorldImportersTabular`
+- [x] Rapport-skabelon `Rapport/BUI_Report_WWI.docx` oprettet
+- [ ] 3.2 Rettelser (Date table, skjulte kolonner, $-format, DIVIDE uden 0)
+- [ ] 3.3 Kalkulerede kolonner (7)
+- [ ] 3.4 Hierarkier (4)
+- [ ] 3.5–3.7 Measures (basis, CALCULATE, time intelligence)
+- [ ] 3.8 KPI'er (2) + calculation group
+- [ ] 3.9 Partitions (+ evt. rolle, Employee)
+- [ ] 3.10 Transaktionel model
+- [ ] 4 Excel-ark
+- [ ] 5.5 PBI Import-fil
+- [ ] 5.2–5.4 PBI Live-fil (4 sider + drillthrough + tooltip)
+- [ ] 7 AI-log løbende
+- [ ] 8 Rapport → PDF → WiseFlow 18/12
