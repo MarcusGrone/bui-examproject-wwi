@@ -334,7 +334,7 @@ RETURN IF(NOT ISBLANK(Cur) && NOT ISBLANK(PY), DIVIDE(Cur - PY, PY))
 | Fil | Forbindelse | Formål (krav) | Omfang |
 |---|---|---|---|
 | `PowerBI/WWI_StarSchema_Import.pbix` | **Import** direkte fra `WideWorldImportersDW` (SQL) | "Dimensional model and Power BI": relationer bygget i PBI, en kalkuleret kolonne + et par measures i PBI | 1–2 sider (lille) |
-| `PowerBI/WWI_Tabular_Live.pbip` | **Live Connection** til tabular-modellen | "Power BI visualizations of a tabular model" – hoveddashboardet | 4 sider + drillthrough + tooltip |
+| `PowerBI/WWI_Tabular_Live.pbip` | **Live Connection** til tabular-modellen | "Power BI visualizations of a tabular model" – hoveddashboardet | 5 synlige sider; ekstra drillthrough/tooltip er valgfrit |
 
 Eksamenspointe: med Live Connection kan man **kun lave report-level measures** i PBI – ikke kalkulerede kolonner, relationer eller Power Query. Derfor findes Import-filen til at vise PBI-modellering.
 
@@ -346,23 +346,73 @@ Eksamenspointe: med Live Connection kan man **kun lave report-level measures** i
 
 ### 5.3 Hvordan vi bruger AI/MCP (realistisk arbejdsdeling)
 - **Power BI MCP (`powerbi-authoring`)** forbinder til `localhost\TABULAR` og bruges til at: læse modellen, **teste/validere DAX** med forespørgsler, finde indsigter til tekst og titler, og dokumentere modellen. (Measures skrives fortsat i VS/`Model.bim` – ændringer direkte på serveren overskrives ved næste deploy.)
-- **Visuals:** MCP-serveren arbejder på semantiske modeller, ikke rapportlayout. Rapporten bygges derfor ved, at jeg (AI) redigerer `.pbip`-rapportdefinitionen (`*.Report/definition/pages/...`) i VS Code, og du genåbner filen i Desktop for at se/justere. Du laver finjustering og validerer ("human in the loop").
+- **Visuals:** MCP-serveren arbejder på semantiske modeller, ikke rapportlayout. Du bygger selv rapportens visuals i Power BI Desktop; AI kan hjælpe med konkrete opsætningstrin, DAX-validering og fejlfinding.
 - For Import-filen kan MCP forbinde til Desktops lokale instans (*ListLocalInstances*) og oprette measures/relationer direkte.
 - Alle prompts/svar logges (se afsnit 7).
 
 ### 5.4 Sider og visuals (Live-filen)
-Fælles på alle sider: slicers for **Calendar Year** og **Sales Territory** (synkroniserede), knap-navigation mellem sider, titel der besvarer et forretningsspørgsmål.
+**Fortælling:** Hvordan går salget → hvor kommer det fra → hvilke produkter driver det → hvilke kunder kan vi identificere → hvad forklarer udviklingen? Fem synlige sider bygges manuelt i Desktop med Live Connection. En ekstra skjult drillthrough- eller tooltip-side er valgfri; detaljevisning kan også ligge på en af de fem sider.
 
-| Side | Krav | Visuals |
-|---|---|---|
-| **1. Overblik (CEO)** | R1, R2 | 4 **cards** (Net Sales, Profit, Margin %, Invoice Count) · **KPI-visual** (Total Net Sales vs. Sales Target) · **gauge** (Margin vs. 50 %) · **line/column chart** Net Sales + Sales PY Comparable pr. måned (drill-down Calendar-hierarki) |
-| **2. Geografi & sælgere** | R3, R4 | **Map/bubble map** (State Province, størrelse = Net Sales) · **bar chart** Sales Territory med Regional Sales Share % · **matrix** Geography-hierarki med drill-down · *(hvis Employee)* **donut** Salesperson Share % |
-| **3. Produkter** | R5 | **Scatter** (Total Quantity vs. Total Profit pr. Stock Item, størrelse = Net Sales) · **bar** Top 10 Stock Items efter Profit (Top N-filter) · **treemap** Color · **donut** Chiller vs. Dry · **column** Price Band |
-| **4. Kunder** | R6 | **Pie** Customer Type (Known vs. Unknown – datakvalitet) · **stacked column** Buying Group pr. år · **matrix** med calc group (`Time Calculation` på kolonner) · **table** topkunder med Customer Rank |
-| **Drillthrough: Kundedetaljer** | NFR1/NFR3 | Højreklik kunde → kort + linje over tid + top-varer for kunden |
-| **Tooltip-side** | Storytelling | Mini-trend (Net Sales pr. måned) vist ved hover på kort/bar |
+**Fælles design:** 16:9 og ensartet grid; mørk navy `#101827` som baggrund og lyse flader `#F7F9FC`; blå `#2563EB`, grøn `#087F5B` for positiv udvikling, rød `#C43D3D` for negativ og amber `#B86E00` for advarsler. Brug ikke farve som eneste signal: vis også tegn, labels og værdier. Samme navigation og synkroniserede år-/territory-slicers på alle sider. Én tydelig hovedvisualisering pr. side, læsbare tabeller og plads mellem elementerne. Vis altid valgt periode og enhed.
 
-Interaktivitet der skal demonstreres og screenshottes: slicer, cross-filter/cross-highlight, drill-down i hierarki, drillthrough, tooltip-side, knapper/bookmarks.
+**Datagrundlag kontrolleret 2/12:** Fakturaer går til 31/5-2016; januar–maj 2015 = 22.679.145,45 og januar–maj 2016 = 22.633.175,55, ca. −0,2 %. Sammenlign ikke hele 2015 med et ufuldstændigt 2016 som om begge var helår. Det nuværende valutaformat `kr.` skal afklares og rettes i Tabular-modellen. Eksisterende measures og felter kontrolleres igen før implementering.
+
+#### Side 1 – Executive Pulse
+**Spørgsmål:** Hvordan performer salget, og sammenligner vi de rigtige perioder? **Krav:** R1, R2. **Bruger:** CEO/Finance.
+
+- Øverst: cards med `Total Net Sales`, `Total Profit`, `Profit Margin %` og **Comparable YoY %**.
+- Stort line chart: dato/måned på X; aktuelt salg og sammenligneligt sidste år på Y. Kalenderhierarki giver drill-down år → kvartal → måned.
+- Mindre målvisual: margin mod 50 % som projektvalgt mål, fx bar chart med reference line. Vis sidste fakturadato og en tydelig advarsel ved ufuldstændigt år.
+- Matrix: år → måned med salg, profit, margin og sammenlignelig YoY. Års- og territory-slicers filtrerer siden.
+- **Tabular:** salg, profit og margin findes; sidste salgsdato, sammenlignelig aktuel/periode sidste år, YoY og kalenderhierarki skal implementeres og testes.
+- **Screenshot:** hele siden med 2016 valgt, sammenlignelig vækst og datoadvarsel synlige.
+
+#### Side 2 – Territory Explorer
+**Spørgsmål:** Hvilke områder skaber salg, og hvor skal vi undersøge nærmere? **Krav:** R3 og R4, når sælgere er implementeret. **Bruger:** Sales Manager.
+
+- Azure Maps med stat/by og land som lokation og `Total Net Sales` som boblestørrelse. Geografisk placering og ukendte områder skal kontrolleres; brug bar chart og matrix alene, hvis kortvisualet er blokeret.
+- Horisontal territory-leaderboard: `Sales Territory` og `Total Net Sales`.
+- Drill-down-matrix: territory → state → city med salg, profit, margin og andel af en tydeligt defineret total.
+- Small multiples: måned på X, salg på Y, opdelt pr. territory; klik på et område for at filtrere de øvrige visuals.
+- **Tabular:** geografi og basemeasures findes; hierarki og andel under forskellige filtre skal implementeres/valideres. Employee-dimension og relation mangler i den deployede model og er en forudsætning for en sælger-ranking og R4.
+- **Valideret:** Southeast havde ca. 38,27 mio. i net sales for hele datasættet; angiv altid den valgte periode.
+- **Screenshot:** vælg én territory, så kort, leaderboard og matrix viser samme filterkontekst.
+
+#### Side 3 – Product Profit Lab
+**Spørgsmål:** Hvilke produkter skaber profit, og hvor stor er chiller-nichen? **Krav:** R5. **Bruger:** Marketing/produkt.
+
+- Stort scatter/bubble chart: `Stock Item` som detalje, `Total Net Sales` på X, `Profit Margin %` på Y og `Total Profit` som boblestørrelse. Tooltip: produkt, salg, profit, margin og antal.
+- Top 10 bar chart med produkter rangeret efter `Total Profit`.
+- 100 % stacked bar med chiller/dry og salg, plus matrix med produkt, farve, antal, salg, profit og margin.
+- Slicers for år, farve og chiller; klik på en boble for at filtrere produktmatricen.
+- **Tabular:** produkt, farve, `Is Chiller Stock`, salg, profit, margin og chiller-measures findes; `Total Quantity` og eventuelt `Price Band` skal laves.
+- **Valideret:** chiller forekommer kun i 2016; chiller-salg er ca. 1,14 mio. ud af 22,63 mio. i 2016, ca. 5,0 %. Vis periode tydeligt.
+- **Screenshot:** scatter med valgt vare, Top 10 og 2016-filter.
+
+#### Side 4 – Customer Intelligence & Trust
+**Spørgsmål:** Hvad ved vi om kunderne, og hvor stort er det, vi ikke ved? **Krav:** R6. **Bruger:** Marketing Manager.
+
+- Cards: known sales, unknown sales og unknown sales-line %. Angiv altid, om andelen måler **salgslinjer** eller **net sales**.
+- Stacked column/area chart med known vs. unknown over tid; Top 10 kendte kunder efter salg med Unknown udelukket; buying-group → customer-matrix med salg, profit og margin.
+- Klik på en buying group for at filtrere kundelisten. Valgt kundes trend kan vises på siden, alternativt på en separat drillthrough-side.
+- **Tabular:** customer/buying group og basemeasures findes; `Customer Type`, known/unknown sales, antal og andele skal laves; ranking er valgfri.
+- **Valideret:** 84.297 af 228.265 salgslinjer er Unknown, ca. 36,9 %; 63.528.695,70 af 172.261.341,20 i net sales er også ca. 36,9 %. Nævnerne er forskellige selv om procentsatserne ligner hinanden.
+- **Screenshot:** known/unknown-linjer og net sales samt topkundeliste uden Unknown.
+
+#### Side 5 – Growth Drivers
+**Spørgsmål:** Hvilke områder, kunder og produkter bidrager til ændringen i salget? **Krav:** R1, R3, R5, NFR3.
+
+- Waterfall: `Sales Territory` som kategori og **Sales Change Comparable** som værdi, for at vise positive og negative områdesbidrag.
+- Decomposition tree: analysér salg eller sammenlignelig ændring; forklar med territory, buying group, produkt/farve. Brug det til at opdage mulige forklaringer, ikke til at påstå kausalitet.
+- Driver-matrix: territory → produkt med aktuelt sammenligneligt salg, sammenligneligt sidste års salg, ændring og ændring %. Vælg 2016, klik et territory-bidrag, og undersøg dimensioner og tal.
+- **Tabular:** sammenlignelig aktuel/periode sidste år og difference skal implementeres og testes. Kontrollér, at områdesbidrag summerer til den samlede ændring under de valgte filtre. Kald ikke visualet en start-til-slut-bridge, medmindre start- og slutværdier faktisk indgår korrekt.
+- **Screenshot:** 2016 vs. samme periode i 2015 med valgt territory, waterfall og udvidet decomposition tree.
+
+**Begrænsning R7:** Salgsmodellen indeholder ikke ordrelinjer og dokumenterer ikke Fill Rate/Backorder Count. Det kræver den planlagte transaktionelle model eller en gennemtænkt modeludvidelse; dæk det eventuelt i Excel eller en separat rapport. Fortolkningen af kravet om en separat transaktionel model bør bekræftes med underviseren. Leveringstid er ikke en erstatning: 227.981 salgslinjer har én dag mellem faktura og levering, 284 mangler leveringsdato (SQL-kontrol 2/12).
+
+**Anbefalet rækkefølge:** 1 → 2 → 3 → 4 → 5. Test measures mod SQL og under flere filterkombinationer, især 2016, før visuals og screenshots færdiggøres. Gem screenshots i `Rapport/img/` og tilføj figurtekst med filtre, periode og verificeret indsigt.
+
+**Dokumentation og inspiration:** [Microsoft: visualvalg](https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualizations-overview), [live connection](https://learn.microsoft.com/en-us/power-bi/connect-data/desktop-analysis-services-tabular-data), [small multiples](https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-small-multiples), [scatter/bubble](https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-scatter), [decomposition tree](https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-decomposition-tree), [drillthrough](https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-drillthrough) og [themes](https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-report-themes).
 
 ### 5.5 Import-filen (lille)
 - Hent `Fact.Sale`, `Dimension.Date`, `Dimension.City`, `Dimension.Customer`, `Dimension.Stock Item` fra SQL (Import).
@@ -379,7 +429,7 @@ Interaktivitet der skal demonstreres og screenshottes: slicer, cross-filter/cros
 | Ons 2/12 – fre 4/12 | 2–4 | Kolonner, hierarkier, alle measures, KPI'er, calc group, partitions deployet |
 | Lør 5/12 – søn 6/12 | 5 | Transaktionel model + evt. Employee-dimension |
 | Man 7/12 – tir 8/12 | Excel | 3 pivot-ark + dashboard |
-| Ons 9/12 – lør 12/12 | Power BI | Import-fil + Live-fil (4 sider + drillthrough/tooltip) |
+| Ons 9/12 – lør 12/12 | Power BI | Import-fil + Live-fil (5 sider; drillthrough/tooltip valgfrit) |
 | Løbende, færdig 16/12 | Rapport | Afsnit skrives efter hver fase; 16–17/12 korrektur, PDF |
 | **Fre 18/12** | Aflevering | PDF på WiseFlow |
 | Jan 2027 | Eksamen | Øv eksamensspørgsmål (Exam info A26), demo-gennemløb |
@@ -430,6 +480,6 @@ Rapporten skrives løbende direkte i `Rapport/BUI_Report_WWI.docx` (engelsk). De
 - [ ] 3.10 Transaktionel model
 - [ ] 4 Excel-ark
 - [ ] 5.5 PBI Import-fil
-- [ ] 5.2–5.4 PBI Live-fil (4 sider + drillthrough + tooltip)
+- [ ] 5.2–5.4 PBI Live-fil (5 sider; drillthrough/tooltip valgfrit)
 - [ ] 7 AI-log løbende
 - [ ] 8 Rapport → PDF → WiseFlow 18/12
