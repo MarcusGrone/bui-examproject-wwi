@@ -13,7 +13,7 @@ If sources disagree, use this order:
 5. **Project plan and this reference:** useful working documents, but they do not override the assignment or current model.
 6. **AI suggestions:** proposals only until checked against the assignment, model metadata, and query results.
 
-The requirement phrase “Tabular modelling + DAX (dimensional and transactional)” is interpreted in the plan as a small DW-based model plus a small OLTP-based model. This interpretation has **not** been confirmed with the instructor. Keep it identified as an assumption, not a confirmed requirement.
+The assignment includes “Tabular modelling + DAX (dimensional and transactional)” ([project description](Documents/Project_description_v3.pdf), p. 5), but does not state that two separate Visual Studio projects are mandatory. The course textbook, Chapter 7, pp. 229–230 and 262–264 (PDF pp. 238–239 and 271–273), demonstrates a separate tabular project built from the `WideWorldImporters` transactional database. The separate `WWI_Transactional` order model has been deployed and its measures checked against SQL; see [the project plan](PROJEKTPLAN.md#310-transaktionelle-data--separat-projekt) for scope and limitations.
 
 ## 2. Where to look
 

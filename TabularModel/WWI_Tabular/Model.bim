@@ -201,11 +201,11 @@
           {
             "name": "Sales Prior Year",
             "expression": " CALCULATE([Total Net Sales], SAMEPERIODLASTYEAR('Dimension Date'[Date]))",
-            "formatString": "#,0.00 \"kr.\";-#,0.00 \"kr.\";#,0.00 \"kr.\"",
+            "formatString": "#,0 \"kr.\";-#,0 \"kr.\";#,0 \"kr.\"",
             "annotations": [
               {
                 "name": "Format",
-                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1030\" DisplayName=\"kr. Danish (Denmark)\" Symbol=\"kr.\" PositivePattern=\"3\" NegativePattern=\"8\" /></Format>"
+                "value": "<Format Format=\"Currency\"><Currency LCID=\"1030\" DisplayName=\"kr. Danish (Denmark)\" Symbol=\"kr.\" PositivePattern=\"3\" NegativePattern=\"8\" /></Format>"
               }
             ]
           },
@@ -242,15 +242,205 @@
               ")"
             ],
             "formatString": "0.00 %;-0.00 %;0.00 %"
+          },
+          {
+            "name": "Total Quantity",
+            "expression": "SUM('Fact Sale'[Quantity])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Invoice Count",
+            "expression": "DISTINCTCOUNT('Fact Sale'[WWI Invoice ID])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Avg Sales per Invoice",
+            "expression": "DIVIDE([Total Net Sales], [Invoice Count])",
+            "formatString": "#,0.00 \"kr.\";-#,0.00 \"kr.\";#,0.00 \"kr.\"",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1030\" DisplayName=\"kr. Danish (Denmark)\" Symbol=\"kr.\" PositivePattern=\"3\" NegativePattern=\"8\" /></Format>"
+              }
+            ]
+          },
+          {
+            "name": "Salesperson Share %",
+            "expression": "DIVIDE([Total Net Sales], CALCULATE([Total Net Sales], ALL('Dimension Employee')))",
+            "formatString": "0.00 %;-0.00 %;0.00 %"
+          },
+          {
+            "name": "Last Sale Date",
+            "expression": "CALCULATE(MAX('Fact Sale'[Invoice Date Key]), REMOVEFILTERS())",
+            "formatString": "General Date"
+          },
+          {
+            "name": "Sales Comparable",
+            "expression": [
+              "",
+              "VAR CutoffDate = [Last Sale Date]",
+              "VAR AllDates =",
+              "CALCULATETABLE(",
+              "VALUES('Dimension Date'[Date]),",
+              "REMOVEFILTERS('Dimension Date')",
+              ")",
+              "VAR ComparableDates =",
+              "FILTER(",
+              "VALUES('Dimension Date'[Date]),",
+              "VAR D = 'Dimension Date'[Date]",
+              "RETURN",
+              "NOT ISBLANK(D)",
+              "&& D <= CutoffDate",
+              "&& NOT (MONTH(D) = 2 && DAY(D) = 29)",
+              "&& CONTAINS(AllDates, 'Dimension Date'[Date], EDATE(D, -12))",
+              ")",
+              "RETURN",
+              "CALCULATE([Total Net Sales], KEEPFILTERS(ComparableDates))"
+            ],
+            "formatString": "#,0.00 \"kr.\";-#,0.00 \"kr.\";#,0.00 \"kr.\"",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1030\" DisplayName=\"kr. Danish (Denmark)\" Symbol=\"kr.\" PositivePattern=\"3\" NegativePattern=\"8\" /></Format>"
+              }
+            ]
+          },
+          {
+            "name": "Sales PY Comparable",
+            "expression": [
+              "",
+              "VAR CutoffDate = [Last Sale Date]",
+              "VAR AllDates =",
+              "CALCULATETABLE(",
+              "VALUES('Dimension Date'[Date]),",
+              "REMOVEFILTERS('Dimension Date')",
+              ")",
+              "VAR ComparableDates =",
+              "FILTER(",
+              "VALUES('Dimension Date'[Date]),",
+              "VAR D = 'Dimension Date'[Date]",
+              "RETURN",
+              "NOT ISBLANK(D)",
+              "&& D <= CutoffDate",
+              "&& NOT (MONTH(D) = 2 && DAY(D) = 29)",
+              "&& CONTAINS(AllDates, 'Dimension Date'[Date], EDATE(D, -12))",
+              ")",
+              "VAR PreviousDates =",
+              "SELECTCOLUMNS(",
+              "ComparableDates,",
+              "\"PriorDate\", EDATE('Dimension Date'[Date], -12)",
+              ")",
+              "RETURN",
+              "CALCULATE(",
+              "[Total Net Sales],",
+              "REMOVEFILTERS('Dimension Date'),",
+              "TREATAS(PreviousDates, 'Dimension Date'[Date])",
+              ")"
+            ],
+            "formatString": "#,0.00 \"kr.\";-#,0.00 \"kr.\";#,0.00 \"kr.\"",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1030\" DisplayName=\"kr. Danish (Denmark)\" Symbol=\"kr.\" PositivePattern=\"3\" NegativePattern=\"8\" /></Format>"
+              }
+            ]
+          },
+          {
+            "name": "YoY Growth % (Comparable)",
+            "expression": [
+              "",
+              "VAR CurrentSales = [Sales Comparable]",
+              "VAR PreviousSales = [Sales PY Comparable]",
+              "RETURN",
+              "IF(",
+              "NOT ISBLANK(CurrentSales) && NOT ISBLANK(PreviousSales),",
+              "DIVIDE(CurrentSales - PreviousSales, PreviousSales)",
+              ")"
+            ],
+            "formatString": "0.00 %;-0.00 %;0.00 %"
+          },
+          {
+            "name": "Sales Known Customers",
+            "expression": [
+              "",
+              "CALCULATE([Total Net Sales], KEEPFILTERS('Dimension Customer'[Customer Key] <> 0))"
+            ],
+            "formatString": "#,0.00 \"kr.\";-#,0.00 \"kr.\";#,0.00 \"kr.\"",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1030\" DisplayName=\"kr. Danish (Denmark)\" Symbol=\"kr.\" PositivePattern=\"3\" NegativePattern=\"8\" /></Format>"
+              }
+            ]
+          },
+          {
+            "name": "Sales Unknown Customers",
+            "expression": [
+              "",
+              "CALCULATE([Total Net Sales], KEEPFILTERS('Dimension Customer'[Customer Key] = 0))"
+            ],
+            "formatString": "#,0.00 \"kr.\";-#,0.00 \"kr.\";#,0.00 \"kr.\"",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1030\" DisplayName=\"kr. Danish (Denmark)\" Symbol=\"kr.\" PositivePattern=\"3\" NegativePattern=\"8\" /></Format>"
+              }
+            ]
+          },
+          {
+            "name": "Unknown Sales Lines",
+            "expression": [
+              "",
+              "CALCULATE(COUNTROWS('Fact Sale'), KEEPFILTERS('Dimension Customer'[Customer Key] = 0))"
+            ],
+            "formatString": "0"
+          },
+          {
+            "name": "Unknown Sales Line %",
+            "expression": [
+              "",
+              "DIVIDE([Unknown Sales Lines], COUNTROWS('Fact Sale'))"
+            ],
+            "formatString": "0.00 %;-0.00 %;0.00 %"
+          },
+          {
+            "name": "Unknown Sales Share %",
+            "expression": [
+              "",
+              "DIVIDE([Sales Unknown Customers], [Total Net Sales])"
+            ],
+            "formatString": "0.00 %;-0.00 %;0.00 %"
+          },
+          {
+            "name": "Sales Change Comparable",
+            "expression": [
+              "",
+              "VAR CurrentSales = [Sales Comparable]",
+              "VAR PreviousSales = [Sales PY Comparable]",
+              "RETURN",
+              "IF(",
+              "NOT ISBLANK(CurrentSales) || NOT ISBLANK(PreviousSales),",
+              "COALESCE(CurrentSales, 0) - COALESCE(PreviousSales, 0)",
+              ")"
+            ],
+            "formatString": "#,0.00 \"kr.\";-#,0.00 \"kr.\";#,0.00 \"kr.\"",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1030\" DisplayName=\"kr. Danish (Denmark)\" Symbol=\"kr.\" PositivePattern=\"3\" NegativePattern=\"8\" /></Format>"
+              }
+            ]
           }
         ]
       },
       {
         "name": "Dimension Date",
+        "dataCategory": "Time",
         "columns": [
           {
             "name": "Date",
             "dataType": "dateTime",
+            "isKey": true,
             "sourceColumn": "Date"
           },
           {
@@ -266,7 +456,8 @@
           {
             "name": "Month",
             "dataType": "string",
-            "sourceColumn": "Month"
+            "sourceColumn": "Month",
+            "sortByColumn": "Calendar Month Number"
           },
           {
             "name": "Short Month",
@@ -317,6 +508,13 @@
             "name": "ISO Week Number",
             "dataType": "int64",
             "sourceColumn": "ISO Week Number"
+          },
+          {
+            "type": "calculated",
+            "name": "Quarter",
+            "dataType": "string",
+            "isDataTypeInferred": true,
+            "expression": "\"Q\" & QUARTER('Dimension Date'[Date])"
           }
         ],
         "partitions": [
@@ -333,6 +531,33 @@
                 "    Dimension_Date"
               ]
             }
+          }
+        ],
+        "hierarchies": [
+          {
+            "name": "Calendar",
+            "levels": [
+              {
+                "name": "Quarter",
+                "ordinal": 1,
+                "column": "Quarter"
+              },
+              {
+                "name": "Month",
+                "ordinal": 2,
+                "column": "Month"
+              },
+              {
+                "name": "Date",
+                "ordinal": 3,
+                "column": "Date"
+              },
+              {
+                "name": "Calendar Year",
+                "ordinal": 0,
+                "column": "Calendar Year"
+              }
+            ]
           }
         ]
       },
@@ -425,6 +650,28 @@
               ]
             }
           }
+        ],
+        "hierarchies": [
+          {
+            "name": "Geography",
+            "levels": [
+              {
+                "name": "Sales Territory",
+                "ordinal": 0,
+                "column": "Sales Territory"
+              },
+              {
+                "name": "State Province",
+                "ordinal": 1,
+                "column": "State Province"
+              },
+              {
+                "name": "City",
+                "ordinal": 2,
+                "column": "City"
+              }
+            ]
+          }
         ]
       },
       {
@@ -484,6 +731,13 @@
             "name": "Lineage Key",
             "dataType": "int64",
             "sourceColumn": "Lineage Key"
+          },
+          {
+            "type": "calculated",
+            "name": "Customer Type",
+            "dataType": "string",
+            "isDataTypeInferred": true,
+            "expression": "IF('Dimension Customer'[Customer Key] = 0, \"Unknown\", \"Known\")"
           }
         ],
         "partitions": [
@@ -500,6 +754,23 @@
                 "    Dimension_Customer"
               ]
             }
+          }
+        ],
+        "hierarchies": [
+          {
+            "name": "Customer Hierarchy",
+            "levels": [
+              {
+                "name": "Buying Group",
+                "ordinal": 0,
+                "column": "Buying Group"
+              },
+              {
+                "name": "Customer",
+                "ordinal": 1,
+                "column": "Customer"
+              }
+            ]
           }
         ]
       },
@@ -600,6 +871,21 @@
             "name": "Lineage Key",
             "dataType": "int64",
             "sourceColumn": "Lineage Key"
+          },
+          {
+            "type": "calculated",
+            "name": "Price Band",
+            "dataType": "string",
+            "isDataTypeInferred": true,
+            "expression": [
+              "SWITCH(",
+              "TRUE(),",
+              "ISBLANK('Dimension Stock Item'[Unit Price]) || 'Dimension Stock Item'[Unit Price] <= 0, \"0 Unknown / non-positive\",",
+              "'Dimension Stock Item'[Unit Price] < 10, \"1 Low (<10)\",",
+              "'Dimension Stock Item'[Unit Price] < 50, \"2 Medium (10 to <50)\",",
+              "'Dimension Stock Item'[Unit Price] < 200, \"3 High (50 to <200)\",",
+              "\"4 Premium (200+)\")"
+            ]
           }
         ],
         "partitions": [
@@ -614,6 +900,95 @@
                 "    #\"Dimension_Stock Item\" = Source{[Schema=\"Dimension\",Item=\"Stock Item\"]}[Data]",
                 "in",
                 "    #\"Dimension_Stock Item\""
+              ]
+            }
+          }
+        ],
+        "hierarchies": [
+          {
+            "name": "Product",
+            "levels": [
+              {
+                "name": "Price Band",
+                "ordinal": 0,
+                "column": "Price Band"
+              },
+              {
+                "name": "Color",
+                "ordinal": 1,
+                "column": "Color"
+              },
+              {
+                "name": "Stock Item",
+                "ordinal": 2,
+                "column": "Stock Item"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Dimension Employee",
+        "columns": [
+          {
+            "name": "Employee Key",
+            "dataType": "int64",
+            "isHidden": true,
+            "sourceColumn": "Employee Key"
+          },
+          {
+            "name": "WWI Employee ID",
+            "dataType": "int64",
+            "isHidden": true,
+            "sourceColumn": "WWI Employee ID"
+          },
+          {
+            "name": "Employee",
+            "dataType": "string",
+            "sourceColumn": "Employee"
+          },
+          {
+            "name": "Preferred Name",
+            "dataType": "string",
+            "sourceColumn": "Preferred Name"
+          },
+          {
+            "name": "Is Salesperson",
+            "dataType": "boolean",
+            "sourceColumn": "Is Salesperson"
+          },
+          {
+            "name": "Valid From",
+            "dataType": "dateTime",
+            "isHidden": true,
+            "sourceColumn": "Valid From"
+          },
+          {
+            "name": "Valid To",
+            "dataType": "dateTime",
+            "isHidden": true,
+            "sourceColumn": "Valid To"
+          },
+          {
+            "name": "Lineage Key",
+            "dataType": "int64",
+            "isHidden": true,
+            "sourceColumn": "Lineage Key"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/localhost\\TABULAR;WideWorldImportersDW\",",
+                "    Dimension_Employee = Source{[Schema=\"Dimension\",Item=\"Employee\"]}[Data],",
+                "    Selected_Columns = Table.SelectColumns(Dimension_Employee, {\"Employee Key\", \"WWI Employee ID\", \"Employee\", \"Preferred Name\", \"Is Salesperson\", \"Valid From\", \"Valid To\", \"Lineage Key\"})",
+                "in",
+                "    Selected_Columns"
               ]
             }
           }
@@ -664,6 +1039,13 @@
         "fromColumn": "Stock Item Key",
         "toTable": "Dimension Stock Item",
         "toColumn": "Stock Item Key"
+      },
+      {
+        "name": "5ab56c90-c6e4-470f-94af-732d1a122601",
+        "fromTable": "Fact Sale",
+        "fromColumn": "Salesperson Key",
+        "toTable": "Dimension Employee",
+        "toColumn": "Employee Key"
       }
     ],
     "annotations": [

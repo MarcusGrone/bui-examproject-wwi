@@ -1,0 +1,621 @@
+{
+  "name": "SemanticModel",
+  "compatibilityLevel": 1500,
+  "model": {
+    "culture": "da-DK",
+    "discourageImplicitMeasures": true,
+    "dataSources": [
+      {
+        "type": "structured",
+        "name": "SQL/LENOVO-MG\\TABULAR;WideWorldImporters",
+        "connectionDetails": {
+          "protocol": "tds",
+          "address": {
+            "server": "LENOVO-MG\\TABULAR",
+            "database": "WideWorldImporters"
+          },
+          "authentication": null,
+          "query": null
+        },
+        "credential": {
+          "AuthenticationKind": "ServiceAccount",
+          "kind": "SQL",
+          "path": "lenovo-mg\\tabular;WideWorldImporters",
+          "EncryptConnection": true
+        }
+      }
+    ],
+    "tables": [
+      {
+        "name": "CalculationGroup 1",
+        "calculationGroup": {
+          "calculationItems": [
+            {
+              "name": "CalculationItem 1"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "CalculationItemColumn 1",
+            "dataType": "string",
+            "sourceColumn": "Name"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "CalculationGroup 1",
+            "mode": "import",
+            "source": {
+              "type": "calculationGroup"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Sales Orders",
+        "columns": [
+          {
+            "name": "OrderID",
+            "dataType": "int64",
+            "sourceColumn": "OrderID"
+          },
+          {
+            "name": "CustomerID",
+            "dataType": "int64",
+            "sourceColumn": "CustomerID"
+          },
+          {
+            "name": "SalespersonPersonID",
+            "dataType": "int64",
+            "sourceColumn": "SalespersonPersonID"
+          },
+          {
+            "name": "PickedByPersonID",
+            "dataType": "int64",
+            "sourceColumn": "PickedByPersonID"
+          },
+          {
+            "name": "ContactPersonID",
+            "dataType": "int64",
+            "sourceColumn": "ContactPersonID"
+          },
+          {
+            "name": "BackorderOrderID",
+            "dataType": "int64",
+            "sourceColumn": "BackorderOrderID"
+          },
+          {
+            "name": "OrderDate",
+            "dataType": "dateTime",
+            "sourceColumn": "OrderDate"
+          },
+          {
+            "name": "ExpectedDeliveryDate",
+            "dataType": "dateTime",
+            "sourceColumn": "ExpectedDeliveryDate"
+          },
+          {
+            "name": "CustomerPurchaseOrderNumber",
+            "dataType": "string",
+            "sourceColumn": "CustomerPurchaseOrderNumber"
+          },
+          {
+            "name": "IsUndersupplyBackordered",
+            "dataType": "boolean",
+            "sourceColumn": "IsUndersupplyBackordered"
+          },
+          {
+            "name": "Comments",
+            "dataType": "string",
+            "sourceColumn": "Comments"
+          },
+          {
+            "name": "DeliveryInstructions",
+            "dataType": "string",
+            "sourceColumn": "DeliveryInstructions"
+          },
+          {
+            "name": "InternalComments",
+            "dataType": "string",
+            "sourceColumn": "InternalComments"
+          },
+          {
+            "name": "PickingCompletedWhen",
+            "dataType": "dateTime",
+            "sourceColumn": "PickingCompletedWhen"
+          },
+          {
+            "name": "LastEditedBy",
+            "dataType": "int64",
+            "sourceColumn": "LastEditedBy"
+          },
+          {
+            "name": "LastEditedWhen",
+            "dataType": "dateTime",
+            "sourceColumn": "LastEditedWhen"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/LENOVO-MG\\TABULAR;WideWorldImporters\",",
+                "    Sales_Orders = Source{[Schema=\"Sales\",Item=\"Orders\"]}[Data]",
+                "in",
+                "    Sales_Orders"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Total Orders",
+            "expression": " DISTINCTCOUNT('Sales Orders'[OrderID])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Backorder Orders",
+            "expression": " COUNT('Sales Orders'[BackorderOrderID])",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "Sales OrderLines",
+        "columns": [
+          {
+            "name": "OrderLineID",
+            "dataType": "int64",
+            "sourceColumn": "OrderLineID"
+          },
+          {
+            "name": "OrderID",
+            "dataType": "int64",
+            "sourceColumn": "OrderID"
+          },
+          {
+            "name": "StockItemID",
+            "dataType": "int64",
+            "sourceColumn": "StockItemID"
+          },
+          {
+            "name": "Description",
+            "dataType": "string",
+            "sourceColumn": "Description"
+          },
+          {
+            "name": "PackageTypeID",
+            "dataType": "int64",
+            "sourceColumn": "PackageTypeID"
+          },
+          {
+            "name": "Quantity",
+            "dataType": "int64",
+            "sourceColumn": "Quantity"
+          },
+          {
+            "name": "UnitPrice",
+            "dataType": "double",
+            "sourceColumn": "UnitPrice"
+          },
+          {
+            "name": "TaxRate",
+            "dataType": "double",
+            "sourceColumn": "TaxRate"
+          },
+          {
+            "name": "PickedQuantity",
+            "dataType": "int64",
+            "sourceColumn": "PickedQuantity"
+          },
+          {
+            "name": "PickingCompletedWhen",
+            "dataType": "dateTime",
+            "sourceColumn": "PickingCompletedWhen"
+          },
+          {
+            "name": "LastEditedBy",
+            "dataType": "int64",
+            "sourceColumn": "LastEditedBy"
+          },
+          {
+            "name": "LastEditedWhen",
+            "dataType": "dateTime",
+            "sourceColumn": "LastEditedWhen"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/LENOVO-MG\\TABULAR;WideWorldImporters\",",
+                "    Sales_OrderLines = Source{[Schema=\"Sales\",Item=\"OrderLines\"]}[Data]",
+                "in",
+                "    Sales_OrderLines"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Order Lines",
+            "expression": " COUNTROWS('Sales OrderLines')"
+          },
+          {
+            "name": "Ordered Quantity",
+            "expression": " SUM('Sales OrderLines'[Quantity])"
+          },
+          {
+            "name": "Picked Quantity",
+            "expression": " SUM('Sales OrderLines'[PickedQuantity])"
+          },
+          {
+            "name": "Picking Rate",
+            "expression": " DIVIDE([Picked Quantity], [Ordered Quantity])",
+            "formatString": "0.00 %;-0.00 %;0.00 %"
+          },
+          {
+            "name": "Orders by Product",
+            "expression": " DISTINCTCOUNT('Sales OrderLines'[OrderID])"
+          }
+        ]
+      },
+      {
+        "name": "Sales Customers",
+        "columns": [
+          {
+            "name": "CustomerID",
+            "dataType": "int64",
+            "sourceColumn": "CustomerID"
+          },
+          {
+            "name": "CustomerName",
+            "dataType": "string",
+            "sourceColumn": "CustomerName"
+          },
+          {
+            "name": "BillToCustomerID",
+            "dataType": "int64",
+            "sourceColumn": "BillToCustomerID"
+          },
+          {
+            "name": "CustomerCategoryID",
+            "dataType": "int64",
+            "sourceColumn": "CustomerCategoryID"
+          },
+          {
+            "name": "BuyingGroupID",
+            "dataType": "int64",
+            "sourceColumn": "BuyingGroupID"
+          },
+          {
+            "name": "PrimaryContactPersonID",
+            "dataType": "int64",
+            "sourceColumn": "PrimaryContactPersonID"
+          },
+          {
+            "name": "AlternateContactPersonID",
+            "dataType": "int64",
+            "sourceColumn": "AlternateContactPersonID"
+          },
+          {
+            "name": "DeliveryMethodID",
+            "dataType": "int64",
+            "sourceColumn": "DeliveryMethodID"
+          },
+          {
+            "name": "DeliveryCityID",
+            "dataType": "int64",
+            "sourceColumn": "DeliveryCityID"
+          },
+          {
+            "name": "PostalCityID",
+            "dataType": "int64",
+            "sourceColumn": "PostalCityID"
+          },
+          {
+            "name": "CreditLimit",
+            "dataType": "double",
+            "sourceColumn": "CreditLimit"
+          },
+          {
+            "name": "AccountOpenedDate",
+            "dataType": "dateTime",
+            "sourceColumn": "AccountOpenedDate"
+          },
+          {
+            "name": "StandardDiscountPercentage",
+            "dataType": "double",
+            "sourceColumn": "StandardDiscountPercentage"
+          },
+          {
+            "name": "IsStatementSent",
+            "dataType": "boolean",
+            "sourceColumn": "IsStatementSent"
+          },
+          {
+            "name": "IsOnCreditHold",
+            "dataType": "boolean",
+            "sourceColumn": "IsOnCreditHold"
+          },
+          {
+            "name": "PaymentDays",
+            "dataType": "int64",
+            "sourceColumn": "PaymentDays"
+          },
+          {
+            "name": "PhoneNumber",
+            "dataType": "string",
+            "sourceColumn": "PhoneNumber"
+          },
+          {
+            "name": "FaxNumber",
+            "dataType": "string",
+            "sourceColumn": "FaxNumber"
+          },
+          {
+            "name": "DeliveryRun",
+            "dataType": "string",
+            "sourceColumn": "DeliveryRun"
+          },
+          {
+            "name": "RunPosition",
+            "dataType": "string",
+            "sourceColumn": "RunPosition"
+          },
+          {
+            "name": "WebsiteURL",
+            "dataType": "string",
+            "sourceColumn": "WebsiteURL"
+          },
+          {
+            "name": "DeliveryAddressLine1",
+            "dataType": "string",
+            "sourceColumn": "DeliveryAddressLine1"
+          },
+          {
+            "name": "DeliveryAddressLine2",
+            "dataType": "string",
+            "sourceColumn": "DeliveryAddressLine2"
+          },
+          {
+            "name": "DeliveryPostalCode",
+            "dataType": "string",
+            "sourceColumn": "DeliveryPostalCode"
+          },
+          {
+            "name": "DeliveryLocation",
+            "dataType": "string",
+            "sourceColumn": "DeliveryLocation"
+          },
+          {
+            "name": "PostalAddressLine1",
+            "dataType": "string",
+            "sourceColumn": "PostalAddressLine1"
+          },
+          {
+            "name": "PostalAddressLine2",
+            "dataType": "string",
+            "sourceColumn": "PostalAddressLine2"
+          },
+          {
+            "name": "PostalPostalCode",
+            "dataType": "string",
+            "sourceColumn": "PostalPostalCode"
+          },
+          {
+            "name": "LastEditedBy",
+            "dataType": "int64",
+            "sourceColumn": "LastEditedBy"
+          },
+          {
+            "name": "ValidFrom",
+            "dataType": "dateTime",
+            "sourceColumn": "ValidFrom"
+          },
+          {
+            "name": "ValidTo",
+            "dataType": "dateTime",
+            "sourceColumn": "ValidTo"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/LENOVO-MG\\TABULAR;WideWorldImporters\",",
+                "    Sales_Customers = Source{[Schema=\"Sales\",Item=\"Customers\"]}[Data]",
+                "in",
+                "    Sales_Customers"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Warehouse StockItems",
+        "columns": [
+          {
+            "name": "StockItemID",
+            "dataType": "int64",
+            "sourceColumn": "StockItemID"
+          },
+          {
+            "name": "StockItemName",
+            "dataType": "string",
+            "sourceColumn": "StockItemName"
+          },
+          {
+            "name": "SupplierID",
+            "dataType": "int64",
+            "sourceColumn": "SupplierID"
+          },
+          {
+            "name": "ColorID",
+            "dataType": "int64",
+            "sourceColumn": "ColorID"
+          },
+          {
+            "name": "UnitPackageID",
+            "dataType": "int64",
+            "sourceColumn": "UnitPackageID"
+          },
+          {
+            "name": "OuterPackageID",
+            "dataType": "int64",
+            "sourceColumn": "OuterPackageID"
+          },
+          {
+            "name": "Brand",
+            "dataType": "string",
+            "sourceColumn": "Brand"
+          },
+          {
+            "name": "Size",
+            "dataType": "string",
+            "sourceColumn": "Size"
+          },
+          {
+            "name": "LeadTimeDays",
+            "dataType": "int64",
+            "sourceColumn": "LeadTimeDays"
+          },
+          {
+            "name": "QuantityPerOuter",
+            "dataType": "int64",
+            "sourceColumn": "QuantityPerOuter"
+          },
+          {
+            "name": "IsChillerStock",
+            "dataType": "boolean",
+            "sourceColumn": "IsChillerStock"
+          },
+          {
+            "name": "Barcode",
+            "dataType": "string",
+            "sourceColumn": "Barcode"
+          },
+          {
+            "name": "TaxRate",
+            "dataType": "double",
+            "sourceColumn": "TaxRate"
+          },
+          {
+            "name": "UnitPrice",
+            "dataType": "double",
+            "sourceColumn": "UnitPrice"
+          },
+          {
+            "name": "RecommendedRetailPrice",
+            "dataType": "double",
+            "sourceColumn": "RecommendedRetailPrice"
+          },
+          {
+            "name": "TypicalWeightPerUnit",
+            "dataType": "double",
+            "sourceColumn": "TypicalWeightPerUnit"
+          },
+          {
+            "name": "MarketingComments",
+            "dataType": "string",
+            "sourceColumn": "MarketingComments"
+          },
+          {
+            "name": "InternalComments",
+            "dataType": "string",
+            "sourceColumn": "InternalComments"
+          },
+          {
+            "name": "CustomFields",
+            "dataType": "string",
+            "sourceColumn": "CustomFields"
+          },
+          {
+            "name": "Tags",
+            "dataType": "string",
+            "sourceColumn": "Tags"
+          },
+          {
+            "name": "SearchDetails",
+            "dataType": "string",
+            "sourceColumn": "SearchDetails"
+          },
+          {
+            "name": "LastEditedBy",
+            "dataType": "int64",
+            "sourceColumn": "LastEditedBy"
+          },
+          {
+            "name": "ValidFrom",
+            "dataType": "dateTime",
+            "sourceColumn": "ValidFrom"
+          },
+          {
+            "name": "ValidTo",
+            "dataType": "dateTime",
+            "sourceColumn": "ValidTo"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/LENOVO-MG\\TABULAR;WideWorldImporters\",",
+                "    Warehouse_StockItems = Source{[Schema=\"Warehouse\",Item=\"StockItems\"]}[Data]",
+                "in",
+                "    Warehouse_StockItems"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "cc65b142-05e3-4b6b-bd8b-368460d8b435",
+        "fromTable": "Sales Orders",
+        "fromColumn": "CustomerID",
+        "toTable": "Sales Customers",
+        "toColumn": "CustomerID"
+      },
+      {
+        "name": "07172501-5b26-4f0d-9b47-b45d8bbe30b5",
+        "fromTable": "Sales OrderLines",
+        "fromColumn": "OrderID",
+        "toTable": "Sales Orders",
+        "toColumn": "OrderID"
+      },
+      {
+        "name": "e2ca8deb-9c03-4f2e-b5c6-4c681630a852",
+        "fromTable": "Sales OrderLines",
+        "fromColumn": "StockItemID",
+        "toTable": "Warehouse StockItems",
+        "toColumn": "StockItemID"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "ClientCompatibilityLevel",
+        "value": "600"
+      }
+    ]
+  },
+  "id": "SemanticModel"
+}

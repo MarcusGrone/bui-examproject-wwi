@@ -7,6 +7,26 @@
 
 ---
 
+## Aktuel status og næste gang – 6/12-2026
+
+**Færdigt og kontrolleret**
+- Begge projekter ligger i `TabularModel\WWI_Tabular.slnx` og er deployet separat på `LENOVO-MG\TABULAR`: salgsmodellen som `WideWorldImportersTabular` og ordremodellen som `WWI_Transactional`.
+- Salgsmodellen har fire hierarkier og en markeret datotabel. DAX-kontrol efter ordremodellens deploy: 228.265 salgslinjer, net sales 172.261.341,20 og profit 85.729.180,90. Sammenlignelig 2016-vækst er −1,35 % uden 29. februar.
+- Ordremodellens fire tabeller, relationer og syv measures er deployet og testet mod SQL uden filtre, for 2015 og med produktfilter. De to ordretællinger er formateret som heltal. Se §3.10 for kontroltal og begrænsninger.
+- [Google Docs-rapporten](https://docs.google.com/document/d/1MHPu4mLLEJdzz4tq01v1OpOBEy6KQFZgeRbSzjIFZhQ/edit) er opdateret med ordremodellen, R7, bus matrix og den korrigerede sammenlignelige vækst. Mange øvrige afsnit og screenshots mangler stadig.
+- SQL Server bruger et lokalt betroet certifikat, og Visual Studio-importen virker. Backups af begge SQL-databaser er verificeret med `RESTORE VERIFYONLY`; dette er ikke en fuld gendannelsestest. Certifikat og TCP-forbehold fremgår af §3.10.
+
+**Start her næste gang**
+1. Åbn solutionen og kontrollér, at SQL Server og Analysis Services kører. Lad den eksisterende certifikatopsætning være, medmindre der opstår en konkret fejl.
+2. Start med Excel: forbind en PivotTable til `localhost\TABULAR` / `WideWorldImportersTabular`, og test salg, kalenderhierarki og filtre mod de kendte kontroltal. Se §4.
+3. Byg derefter Power BI-visualiseringerne på salgsmodellen; test live connection, filtre og drill-down. Brugeren bygger selv visuals. Ordremodellen er separat, så dens eventuelle visning skal forbindes til `WWI_Transactional`.
+4. Afklar derefter den lille Power BI Import-model og eventuelle KPI'er, calculation group og partitions ud fra tid og opgavekrav. De er ikke dokumenteret som implementeret og skal ikke beskrives som færdige.
+5. Færdiggør rapportens manglende afsnit, screenshots og AI-refleksion; kontrollér tal og indholdsfortegnelse, og eksportér til PDF før aflevering.
+
+Git-ændringer er ikke committet; brugeren håndterer Git manuelt.
+
+---
+
 ## Mappestruktur (alt åbnes herfra)
 ```
 BUI_EXAMPROJECT/
@@ -14,20 +34,23 @@ BUI_EXAMPROJECT/
 ├─ Documents/                     kravspec, slides, eksempelprojekt
 ├─ TabularModel/
 │  ├─ WWI_Tabular.slnx            ← åbn denne i Visual Studio
-│  └─ WWI_Tabular/                Model.bim, WWI_Tabular.smproj (deploy-DB = WideWorldImportersTabular)
-├─ PowerBI/                       WWI_Tabular_Live.pbip (+ WWI_StarSchema_Import.pbix)
-├─ Excel/                         WWI_PivotAnalysis.xlsx
+│  ├─ WWI_Tabular/                Model.bim, WWI_Tabular.smproj (deploy-DB = WideWorldImportersTabular)
+│  └─ WWI_Transactional/          separat projekt (deploy-DB = WWI_Transactional)
+├─ PowerBI/                       planlagte Power BI-filer
+├─ Excel/                         planlagt Excel-arbejdsbog
 ├─ Rapport/
-│  ├─ BUI_Report_WWI.docx         rapporten (engelsk) – skrives løbende
-│  └─ img/                        screenshots til rapporten
+│  └─ img/                        planlagte screenshots til rapporten
 └─ AI-log/                        prompts, chat-eksporter, screenshots (krav 6)
 ```
+- Den aktive rapport skrives i Google Docs, som angivet ovenfor; lokale filnavne for Excel og Power BI er mål, ikke bevis på færdige filer.
 - VS-projektet er kopieret fra `source\repos\TabularKapitel8` (uden `bin/obj/.vs`) og omdøbt til `WWI_Tabular`. Originalen er urørt og kan slettes, når du har bekræftet, at den nye virker.
 - Modellen er **deployet som `WideWorldImportersTabular`** (1/12-2026) og verificeret: 228.265 salgsrækker, Net Sales = 172.261.341,20. Den gamle DB `TabularKapitel8` ligger stadig på serveren og kan slettes i SSMS.
 
 ---
 
-## 0. Status og fund ved overdragelse (verificeret 1/12-2026 via Power BI MCP)
+## 0. Historisk status og fund (verificeret 1/12-2026 via Power BI MCP)
+
+Tabellen er en historisk baseline; brug den aktuelle status ovenfor, ikke tabellens gamle handlingspunkter.
 
 | Emne | Forventet | Faktisk på `localhost\TABULAR` | Handling |
 |---|---|---|---|
@@ -45,8 +68,21 @@ BUI_EXAMPROJECT/
 ### 0.1 Beslutning: databasenavn ✅
 - Besluttet og udført: projektets deploy-database er sat til `WideWorldImportersTabular`, og modellen er deployet og processeret. Alle forbindelser bruger dette navn.
 
+### 0.1a Opdatering 5/12-2026
+- `Dimension Date[Date]` er markeret som datonøgle. `Total Quantity`, `Invoice Count` og `Avg Sales per Invoice` er tilføjet og deployet.
+- `Dimension Employee` er tilføjet via den eksisterende datakilde, processeret med 213 rækker og deployet med en aktiv én-til-mange-relation fra `Employee Key` til `Fact Sale[Salesperson Key]`.
+- DAX-kontrol efter deploy: 228.265 salgslinjer og net sales 172.261.341,20. For Archer Lamble stemmer 23.331 salgslinjer og 17.944.098,45 i net sales med SQL.
+- `Salesperson Share %` er deployet og testet mod SQL for to sælgere med kalenderåret 2015 som filter; totalen omfatter alle medarbejdere inden for årets filter.
+- `Geography`-hierarkiet er gemt og deployet med niveauerne `Sales Territory` → `State Province` → `City`; rækkefølgen er kontrolleret i serverens modelmetadata. Drill-down i Power BI er endnu ikke testet.
+- `Calendar`-hierarkiet er deployet med `Calendar Year` → `Quarter` → `Month` → `Date`. `Quarter` er en beregnet kolonne, `Month` sorteres efter `Calendar Month Number`, og serverens metadata samt alle 12 måneders kvartaler er kontrolleret. Drill-down i Power BI er endnu ikke testet.
+- `Customer Hierarchy` er deployet med `Buying Group` → `Customer`, og rækkefølgen er kontrolleret i serverens metadata. Drill-down er endnu ikke testet.
+- `Product` er deployet med `Price Band` → `Color` → `Stock Item`. Rækkefølgen og prisgruppernes intervaller er kontrolleret på serveren; én `Unknown`-række med pris 0 er særskilt grupperet. Drill-down er endnu ikke testet.
+- `Last Sale Date`, `Sales Comparable`, `Sales PY Comparable` og `YoY Growth % (Comparable)` er deployet. Sammenligningen udelader 29. februar efter brugerens valg. For 2016 er de sammenlignelige beløb 22.373.755,00 mod 22.679.145,45 i 2015: −1,35 %. Beløbene er kontrolleret mod SQL, også med Southeast-filter og ikke-sammenhængende månedsvalg.
+- `Customer Type` og seks measures til kendte/ukendte kunder og sammenlignelig salgsændring er deployet. SQL bekræfter 143.968 kendte salgslinjer og 84.297 ukendte; de respektive salgsbeløb er 108.732.645,50 og 63.528.695,70. Salgsændringen i 2016 er −305.390,45 og stemmer med summen af territoriernes bidrag. `Unknown Sales Lines` er formateret som heltal; beløbsmeasures beholder `kr.` indtil valutaen er afklaret.
+- Ny import via Get Data fejlede tidligere med en certifikatfejl; den eksisterende datakilde blev genbrugt. Se §3.10 for den senere certifikatløsning. Valutasymbol for salgsbeløb er fortsat uafklaret.
+
 ### 0.2 Data-indsigter der styrer designet
-- Data dækker **1/1-2013 → 31/5-2016** (Date-dimensionen går til 31/12-2016). **2016 er et halvt år** → almindelig YoY giver **−58 %** for 2016, mens en *sammenlignelig* YoY (jan–maj vs. jan–maj) giver **−0,2 %**. Dette er en god "area of concern"/læring i rapporten.
+- Data dækker **1/1-2013 → 31/5-2016** (Date-dimensionen går til 31/12-2016). Almindelig YoY giver ca. **−58 %** for 2016. Samme kalenderdage i januar–maj, uden 29. februar, giver derimod **−1,35 %**. Medtages skuddagen, er den rå sammenligning ca. −0,2 %; det er ikke den valgte measure-definition.
 - Profitmargin er meget stabil: **≈ 49,7–49,9 %** pr. år. Historisk vækst: **+9,2 % (2014)**, **+8,1 % (2015)** → realistisk KPI-mål = **+8 %**.
 - **Ca. 37 % af salgslinjerne (84.297 rækker, 63,5 mio.) har kunden "Unknown"** (Customer Key 0). Alle kendte kunder tilhører enten *Tailspin Toys* eller *Wingtip Toys* (Category = Novelty Shop). → Datakvalitets-pointe + filter i visuals.
 - Chiller-varer sælges kun i 2016 (≈ 5 % af salget).
@@ -88,12 +124,14 @@ Rapport: forside (projektnavn, kursus, navn + studienr., dato), del 1 = forretni
 | Multidimensionel kube / MDX / SSDT-cube | Ikke i v3-kravene; tabular er kursets fokus. Nævnes kun teoretisk (tabular vs. multidimensional) |
 | SSRS (paginated/mobile reports, web portal KPI'er) | Ikke i v3-kravene |
 | SSIS / egen ETL og eget data mart i SSMS | `WideWorldImportersDW` er allerede et DW – vi bruger det direkte og dokumenterer datamart-skemaet |
-| Flere faktatabeller i tabular-modellen (Order, Purchase, Stock Holding …) | Sale er obligatorisk og nok. Ordre-aspektet dækkes i stedet af den lille *transaktionelle* model |
+| Yderligere DW-faktatabeller | Sale er obligatorisk. Ordreanalyse er implementeret i et separat transaktionelt tabular-projekt |
 | Perspectives, translations, avanceret RLS, incremental refresh | Overkill for én person |
 | Fabric / Copilot i Power BI Service | Ikke gratis; vi bruger VS Code + GitHub Copilot + Power BI MCP (kursets "free setup") |
 
-### 1.4 Antagelse der bør bekræftes med underviser
-"Tabular modelling + DAX (dimensional **and transactional**)" fortolkes som: én tabular-model på DW'et (dimensionel) **og** én lille tabular-model på OLTP-databasen `WideWorldImporters` (transaktionel). Servicekontoen har allerede `db_datareader` på begge. Den transaktionelle model holdes bevidst lille (se 3.9).
+### 1.4 Dimensionel og transaktionel tabular
+Opgaven nævner “Tabular modelling + DAX (dimensional and transactional)” ([projektbeskrivelsen](./Documents/Project_description_v3.pdf), s. 5), men angiver ikke udtrykkeligt et obligatorisk antal projekter eller modeller. Kursusbogen, kapitel 7, s. 229–230 og 262–264 (PDF s. 238–239 og 271–273), viser en separat tabular-model på `WideWorldImporters`. Den separate ordremodel er gemt i samme solution, deployet og testet mod SQL.
+
+`Fact.Sale` er obligatorisk; ordre- og transaktionsanalyse er valgfrit ifølge projektbeskrivelsen s. 4–5. OLTP-importen lykkedes efter lokal certifikatopsætning.
 
 ---
 
@@ -113,13 +151,13 @@ Rapport: forside (projektnavn, kursus, navn + studienr., dato), del 1 = forretni
 | R4 | Sales Manager | Hvilke sælgere bidrager mest? *(kræver Dimension Employee)* | Salesperson Share % | PBI side 2 (valgfri) |
 | R5 | Marketing / Produkt | Hvilke varer, prisbånd og farver giver mest profit? Hvor stor er chiller-andelen? | Total Profit, Price Band, Chiller Sales Share % | PBI side 3 |
 | R6 | Marketing | Hvordan fordeler salget sig på buying groups og "Unknown"-kunder? Hvem er topkunderne? | Sales Known Customers, Customer Rank, Customer Type | PBI side 4 |
-| R7 | Order Manager | Hvor godt opfylder vi ordrer, og hvor mange backorders har vi? | Fill Rate %, Backorder Count | Transaktionel model + Excel |
+| R7 | Order Manager | Hvor godt opfylder vi ordrer, og hvor mange backorders har vi? | Picking Rate, Backorder Orders | Separat ordremodel; visning ikke lavet |
 
 ### 2.3 Bus matrix (til rapporten)
 | Business process | Date | Customer | City | Stock Item | Employee |
 |---|---|---|---|---|---|
 | Sale (`Fact.Sale`, grain = én fakturalinje) | ✔ (Invoice/Delivery) | ✔ (Customer/Bill To) | ✔ | ✔ | ✔ (Salesperson) |
-| Order (OLTP: `Sales.Orders`/`OrderLines`) | ✔ | ✔ | – | ✔ | ✔ |
+| Order (OLTP: `Sales.Orders`/`OrderLines`) | ✔ | ✔ | – | ✔ | – |
 
 ---
 
@@ -128,14 +166,14 @@ Rapport: forside (projektnavn, kursus, navn + studienr., dato), del 1 = forretni
 > **Arbejdsgang:** Åbn `TabularModel\WWI_Tabular.slnx` → åbn `Model.bim` → udfør punkterne → **Build → Deploy** → test i Excel/PBI.
 > **Measures** indtastes i measure grid (under faktatabellen) i formatet `Navn:=udtryk`.
 > **Kalkulerede kolonner:** vælg tabellen → *Add Column* → skriv `=udtryk` i formellinjen → omdøb kolonnen.
-> Alle DAX-udtryk nedenfor er **testet mod den deployede model** via `DEFINE MEASURE`-forespørgsler (MCP), undtagen calc group/KPI-opsætning, som er GUI-baseret.
+> Afsnittene nedenfor blander implementerede og planlagte DAX-udtryk. Se statusnoterne og den deployede model før et udtryk beskrives som implementeret.
 > Anbefaling: læg measures i *Display Folders*: `1 Base`, `2 Calculate`, `3 Time Intelligence`, `4 KPI`.
 
 ### 3.1 Eksisterende measures (behold)
 `Total Net Sales`, `Total Profit`, `Profit Margin %`, `Chiller Sales`, `Chiller Sales Share %`, `Sales Prior Year`, `YoY Sales Growth %`, `Sales YTD`, `Regional Sales Share %`.
 
 ### 3.2 Fase 1 – Rettelser/oprydning (≈ 1 time)
-- [ ] **Markér Date Table:** vælg `Dimension Date` → menu *Extensions → Table → Date → Mark As Date Table* → kolonne `Date`.
+- [x] **Markér Date Table:** `Dimension Date[Date]` er markeret som datonøgle.
 - [ ] **Sort by Column:** `Dimension Date[Month]` og `[Short Month]` → *Sort By Column* = `Calendar Month Number`.
 - [ ] **Skjul tekniske kolonner** (højreklik → *Hide from Client Tools*):
   - `Fact Sale`: `Sale Key`, `Bill To Customer Key`, `Delivery Date Key`, `Salesperson Key`, `Lineage Key`
@@ -153,10 +191,10 @@ Regional Sales Share %:=DIVIDE([Total Net Sales], CALCULATE([Total Net Sales], A
 ### 3.3 Fase 2 – Kalkulerede kolonner (row context, `RELATED`, `LOOKUPVALUE`, `SWITCH`)
 | Tabel | Kolonnenavn | Udtryk |
 |---|---|---|
-| Dimension Date | `Quarter` | `="Q" & ROUNDUP('Dimension Date'[Calendar Month Number] / 3, 0)` |
+| Dimension Date | `Quarter` | `="Q" & QUARTER('Dimension Date'[Date])` |
 | Dimension Date | `Year Month` | `=FORMAT('Dimension Date'[Date], "YYYY-MM")` |
 | Dimension Stock Item | `Price Band` | se nedenfor |
-| Dimension Customer | `Customer Type` | `=IF('Dimension Customer'[Customer Key] = 0, "Unknown customer", "Known customer")` |
+| Dimension Customer | `Customer Type` | `=IF('Dimension Customer'[Customer Key] = 0, "Unknown", "Known")` |
 | Fact Sale | `Sales Territory` | `=RELATED('Dimension City'[Sales Territory])` *(RELATED – aktiv relation)* |
 | Fact Sale | `Bill To Customer Name` | `=LOOKUPVALUE('Dimension Customer'[Customer], 'Dimension Customer'[Customer Key], 'Fact Sale'[Bill To Customer Key])` *(LOOKUPVALUE – relationen er inaktiv, så RELATED virker ikke)* |
 | Fact Sale | `Line Profit Margin` | `=DIVIDE('Fact Sale'[Profit], 'Fact Sale'[Total Excluding Tax])` |
@@ -164,19 +202,21 @@ Regional Sales Share %:=DIVIDE([Total Net Sales], CALCULATE([Total Net Sales], A
 ```dax
 =SWITCH(
     TRUE(),
+    ISBLANK('Dimension Stock Item'[Unit Price]) || 'Dimension Stock Item'[Unit Price] <= 0, "0 Unknown / non-positive",
     'Dimension Stock Item'[Unit Price] < 10,  "1 Low (<10)",
-    'Dimension Stock Item'[Unit Price] < 50,  "2 Medium (10-50)",
-    'Dimension Stock Item'[Unit Price] < 200, "3 High (50-200)",
+    'Dimension Stock Item'[Unit Price] < 50,  "2 Medium (10 to <50)",
+    'Dimension Stock Item'[Unit Price] < 200, "3 High (50 to <200)",
     "4 Premium (200+)"
 )
 ```
+`Price Band` bygger på produktdimensionens `Unit Price`, ikke nødvendigvis den faktiske salgspris på faktalinjen.
 Rapportpointe: kolonner beregnes ved processering og gemmes i hukommelsen; measures beregnes on-the-fly.
 
 ### 3.4 Fase 2 – Hierarkier (Diagram view → højreklik tabel → *Create Hierarchy*)
-- [ ] `Dimension Date` → **Calendar**: `Calendar Year` › `Quarter` › `Month` › `Date`
-- [ ] `Dimension City` → **Geography**: `Sales Territory` › `State Province` › `City`
-- [ ] `Dimension Customer` → **Customer Hierarchy**: `Buying Group` › `Customer`
-- [ ] `Dimension Stock Item` → **Product**: `Price Band` › `Color` › `Stock Item`
+- [x] `Dimension Date` → **Calendar**: `Calendar Year` › `Quarter` › `Month` › `Date`
+- [x] `Dimension City` → **Geography**: `Sales Territory` › `State Province` › `City`
+- [x] `Dimension Customer` → **Customer Hierarchy**: `Buying Group` › `Customer`
+- [x] `Dimension Stock Item` → **Product**: `Price Band` › `Color` › `Stock Item`
 
 ### 3.5 Fase 3 – Basis-measures (aggregering + iterator)
 ```dax
@@ -191,7 +231,7 @@ Customer Count:=CALCULATE(DISTINCTCOUNT('Fact Sale'[Customer Key]), 'Dimension C
 
 ### 3.6 Fase 3 – `CALCULATE`, filterkontekst og relationer
 ```dax
-Sales Known Customers:=CALCULATE([Total Net Sales], 'Dimension Customer'[Customer Key] <> 0)
+Sales Known Customers:=CALCULATE([Total Net Sales], KEEPFILTERS('Dimension Customer'[Customer Key] <> 0))
 Sales Tailspin Toys:=CALCULATE([Total Net Sales], 'Dimension Customer'[Buying Group] = "Tailspin Toys")
 Sales Share of Total %:=DIVIDE([Total Net Sales], CALCULATE([Total Net Sales], ALL('Fact Sale')))
 Sales Share of Selection %:=DIVIDE([Total Net Sales], CALCULATE([Total Net Sales], ALLSELECTED()))
@@ -200,11 +240,13 @@ Sales by Bill To Customer:=CALCULATE([Total Net Sales], USERELATIONSHIP('Fact Sa
 Undelivered Lines:=CALCULATE(COUNTROWS('Fact Sale'), ISBLANK('Fact Sale'[Delivery Date Key]))
 Customer Rank:=IF(HASONEVALUE('Dimension Customer'[Customer]), RANKX(ALLSELECTED('Dimension Customer'[Customer]), [Total Net Sales]))
 ```
-Bemærk: "Unknown" bliver rang 1 → filtrér `Customer Type = "Known customer"` i topkunde-visuals.
+Bemærk: "Unknown" bliver rang 1 → filtrér `Customer Type = "Known"` i topkunde-visuals.
+
+Deployede kundemeasures og `Sales Change Comparable` findes i [Model.bim](./TabularModel/WWI_Tabular/Model.bim). Andelen af ukendte salgslinjer og andelen af net sales har forskellige nævnere; begge beregnes inden for den aktuelle filterkontekst. Den sammenlignelige salgsændring medtager positive og negative bidrag, også når én af perioderne er blank.
 
 ### 3.7 Fase 3 – Time Intelligence
 ```dax
-Last Sale Date:=CALCULATE(MAX('Fact Sale'[Invoice Date Key]), ALL('Fact Sale'))
+Last Sale Date:=CALCULATE(MAX('Fact Sale'[Invoice Date Key]), REMOVEFILTERS())
 Sales QTD:=TOTALQTD([Total Net Sales], 'Dimension Date'[Date])
 Sales MTD:=TOTALMTD([Total Net Sales], 'Dimension Date'[Date])
 Profit YTD:=TOTALYTD([Total Profit], 'Dimension Date'[Date])
@@ -212,17 +254,12 @@ Sales Previous Year (PREVIOUSYEAR):=CALCULATE([Total Net Sales], PREVIOUSYEAR('D
 Sales Previous Month:=CALCULATE([Total Net Sales], PREVIOUSMONTH('Dimension Date'[Date]))
 MoM Growth %:=VAR PM = [Sales Previous Month] RETURN IF(NOT ISBLANK(PM), DIVIDE([Total Net Sales] - PM, PM))
 ```
-Sammenlignelige perioder (håndterer at 2016 slutter 31/5):
+Sammenlignelige perioder er implementeret i [Model.bim](./TabularModel/WWI_Tabular/Model.bim): `Sales Comparable`, `Sales PY Comparable` og `YoY Growth % (Comparable)`. De bevarer ikke-datofiltre, fjerner datoer efter den fælles sidste salgsdato, udelader 29. februar og medtager kun datoer, der findes i kalenderen året før. `Last Sale Date` ignorerer almindelige rapportfiltre, men ikke sikkerhedsfiltre.
+
+2013 har ingen sammenlignelig periode i kalenderen og giver blank. Et total uden årsfilter sammenligner derfor summen af 2014–2016 med deres tilsvarende perioder året før, ikke hele datasættet med hele foregående år. Et enkelt 29. februar eller juni 2016 giver blank; ikke-sammenhængende datovalg er understøttet. Et område uden salg giver ikke automatisk en vækst på 0 %.
+
+Følgende er **planlagte, endnu ikke validerede** measures; `Sales PY YTD` bruger ikke nødvendigvis den valgte skuddagspolitik:
 ```dax
-Sales PY Comparable:=
-VAR LastSaleDate = [Last Sale Date]
-VAR CurrentDates = FILTER(VALUES('Dimension Date'[Date]), 'Dimension Date'[Date] <= LastSaleDate)
-RETURN CALCULATE([Total Net Sales], SAMEPERIODLASTYEAR(CurrentDates))
-
-YoY Growth % (Comparable):=
-VAR PY = [Sales PY Comparable]
-RETURN IF(NOT ISBLANK(PY), DIVIDE([Total Net Sales] - PY, PY))
-
 Sales PY YTD:=
 VAR LastSaleDate = [Last Sale Date]
 VAR YtdDates = FILTER(DATESYTD('Dimension Date'[Date]), 'Dimension Date'[Date] <= LastSaleDate)
@@ -238,7 +275,7 @@ RETURN
         CALCULATE([Total Net Sales], DATESINPERIOD('Dimension Date'[Date], LastVisibleDate, -12, MONTH))
     )
 ```
-Testresultater (til rapporten): 2014 YoY = +9,2 %, 2015 = +8,1 %, 2016 naiv = −58,1 % vs. **sammenlignelig = −0,2 %**.
+Testresultater: 2014 = +9,24 %, 2015 = +8,14 %, 2016 naiv = ca. −58,1 % vs. **sammenlignelig = −1,35 %** uden skuddag. For Southeast er 2016 −0,44 %. Tallene for januar–maj 2015 og 2016, Southeast og januar + marts er afstemt mod SQL.
 
 ### 3.8 Fase 4 – KPI'er og Calculation Group
 **Target-measure:**
@@ -289,26 +326,23 @@ RETURN IF(NOT ISBLANK(Cur) && NOT ISBLANK(PY), DIVIDE(Cur - PY, PY))
   - `Sale 2015-2016`: samme, men `each [Invoice Date Key] >= #date(2015, 1, 1)`
   - Slet den oprindelige partition, *Process Table*, og kontroller at `COUNTROWS('Fact Sale')` stadig = **228.265**.
 - [ ] *(Nice-to-have)* **Rolle** `Southeast Sales Manager` (Read) med row filter på `Dimension City`: `='Dimension City'[Sales Territory] = "Southeast"`. Test via *Analyze in Excel* → *Role*.
-- [ ] *(Bør – giver R4)* **Dimension Employee:** *Import From Data Source* → `Dimension.Employee` → relation `Fact Sale[Salesperson Key]` → `Dimension Employee[Employee Key]`. Skjul nøgler. Measure:
+- [x] *(Giver R4)* **Dimension Employee:** `Dimension.Employee` er tilføjet til modeldefinitionen med den eksisterende datakilde og relation `Fact Sale[Salesperson Key]` → `Dimension Employee[Employee Key]`. Nøglerne i medarbejderdimensionen er skjult.
+- [x] Implementér og validér measure:
   ```dax
   Salesperson Share %:=DIVIDE([Total Net Sales], CALCULATE([Total Net Sales], ALL('Dimension Employee')))
   ```
-  *(Ikke testet endnu – tabellen findes ikke i modellen; navnet afhænger af importen.)*
+  *(Valideret mod SQL for to sælgere i 2015.)*
 
-### 3.10 Fase 5 – Transaktionel model (lille, separat VS-projekt)
-- [ ] Nyt projekt `WWI_Transactional` (Analysis Services Tabular, compatibility 1500, workspace = `localhost\TABULAR`), deploy-DB `WideWorldImportersTransactional`.
-- [ ] Importér fra `WideWorldImporters`: `Sales.Orders`, `Sales.OrderLines`, `Sales.Customers`, `Warehouse.StockItems`. Relationer: OrderLines→Orders (OrderID), Orders→Customers (CustomerID), OrderLines→StockItems (StockItemID).
-- [ ] Measures (normaliseret OLTP-skema → DAX skal navigere via relationer; kolonnenavne verificeres efter import):
-  ```dax
-  Order Count:=DISTINCTCOUNT('Orders'[OrderID])
-  Ordered Quantity:=SUM('OrderLines'[Quantity])
-  Picked Quantity:=SUM('OrderLines'[PickedQuantity])
-  Fill Rate %:=DIVIDE([Picked Quantity], [Ordered Quantity])
-  Backorder Count:=CALCULATE(COUNTROWS('Orders'), NOT ISBLANK('Orders'[BackorderOrderID]))
-  Order Value:=SUMX('OrderLines', 'OrderLines'[Quantity] * 'OrderLines'[UnitPrice])
-  ```
-- [ ] *(Valgfrit)* Sæt modellen i **DirectQuery** og dokumentér forskellen til Import (realtid vs. hukommelse, begrænsninger).
-- Rapportpointe: sammenlign DAX/model-kompleksitet på OLTP (mange tabeller, ingen date-dimension, ingen surrogatnøgler) vs. DW-stjerneskemaet.
+### 3.10 Transaktionelle data – separat projekt
+- [x] `WWI_Transactional` er oprettet med compatibility level 1500 og deployet til `LENOVO-MG\TABULAR` / `WWI_Transactional`. Den dimensionelle salgsmodel er fortsat deployet separat.
+- [x] Importér `Sales.Orders`, `Sales.OrderLines`, `Sales.Customers` og `Warehouse.StockItems`. Alle kildekolonner blev importeret; relationerne Customer→Orders, Orders→OrderLines og StockItems→OrderLines er oprettet.
+- [x] Opret og test `Total Orders`, `Backorder Orders`, `Order Lines`, `Ordered Quantity`, `Picked Quantity`, `Picking Rate` og `Orders by Product`. `Orders by Product` bruger ordrelinjer og reagerer på produktfiltre, mens `Total Orders` bruger ordrehoveder.
+- [x] Ret visningsformatet for `Total Orders` og `Backorder Orders` fra valuta til heltal og deploy igen; serverens format er kontrolleret.
+- Det lokale SQL-certifikat er eksplicit betroet og anvendes af SQL Server; en krypteret forbindelse med certifikatkontrol og importen fra Visual Studio er testet. En særskilt TCP-test lykkedes ikke; testen af SQL-forbindelsen brugte shared memory. Certifikatet udløber 5/12-2027. Nye SQL-backups af begge kildedatabaser er kontrolleret med `RESTORE VERIFYONLY`, ikke en fuld gendannelsestest.
+- SQL-kontrol uden filtre: 73.595 ordrer, 231.412 ordrelinjer, 9.310.904 bestilte enheder, 8.950.628 plukkede enheder, picking rate 96,13 % og 7.538 ordrer med `BackorderOrderID`. For 2015: 23.329 ordrer, 2.873.250 bestilte, 2.726.528 plukkede, picking rate 94,89 % og 2.488 backorders.
+- `Picking Rate %` handler om plukning fra lager, ikke dokumenteret levering. `BackorderOrderID` betyder ifølge SQL-kildens kolonnebeskrivelse, at ordren selv er en restordre og peger på den oprindelige ordre. Restordrer kan gentage mængder fra tidligere ordrer; hverken ordremængde eller ordreværdi må ukritisk fremstilles som faktureret salg.
+- DAX stemmer med SQL uden filtre og for 2015. Produktfiltre er kontrolleret mod SQL for chiller- og ikke-chiller-varer. Den eksisterende salgsmodel returnerer fortsat 228.265 salgslinjer, net sales 172.261.341,20 og profit 85.729.180,90.
+- Rapportpointe: sammenlign de operationelle kildetabeller og deres relationer med den eksisterende DW-baserede salgsmodel.
 
 ### 3.11 Definition of Done for modellen
 - [ ] Deploy uden fejl; `Process Full` OK.
@@ -323,7 +357,7 @@ RETURN IF(NOT ISBLANK(Cur) && NOT ISBLANK(PY), DIVIDE(Cur - PY, PY))
 - [ ] **Ark 1 "Salg over tid":** PivotTable rækker = Calendar-hierarki, værdier = Total Net Sales, Profit Margin %, YoY Growth % (Comparable); PivotChart (søjle + linje); **Timeline** på Date; slicer på Sales Territory.
 - [ ] **Ark 2 "Calc group":** rækker = Customer Hierarchy, kolonner = `Time Calculation` (Current/YTD/PY/YoY %), værdi = Total Net Sales.
 - [ ] **Ark 3 "KPI":** vis Sales KPI og Margin KPI (Value/Goal/Status) pr. år/kvartal.
-- [ ] *(Valgfrit)* Ark med den transaktionelle model (Fill Rate % pr. måned/kunde).
+- [ ] Overvej en lille Excel-visning af ordredelen, når den separate model er implementeret.
 - [ ] Lille "Excel dashboard": slicers forbundet til flere pivots (*Report Connections*), skjul feltknapper.
 
 ---
@@ -355,7 +389,7 @@ Eksamenspointe: med Live Connection kan man **kun lave report-level measures** i
 
 **Fælles design:** 16:9 og ensartet grid; mørk navy `#101827` som baggrund og lyse flader `#F7F9FC`; blå `#2563EB`, grøn `#087F5B` for positiv udvikling, rød `#C43D3D` for negativ og amber `#B86E00` for advarsler. Brug ikke farve som eneste signal: vis også tegn, labels og værdier. Samme navigation og synkroniserede år-/territory-slicers på alle sider. Én tydelig hovedvisualisering pr. side, læsbare tabeller og plads mellem elementerne. Vis altid valgt periode og enhed.
 
-**Datagrundlag kontrolleret 2/12:** Fakturaer går til 31/5-2016; januar–maj 2015 = 22.679.145,45 og januar–maj 2016 = 22.633.175,55, ca. −0,2 %. Sammenlign ikke hele 2015 med et ufuldstændigt 2016 som om begge var helår. Det nuværende valutaformat `kr.` skal afklares og rettes i Tabular-modellen. Eksisterende measures og felter kontrolleres igen før implementering.
+**Datagrundlag:** Fakturaer går til 31/5-2016. Januar–maj 2015 = 22.679.145,45; 2016 = 22.633.175,55 inklusive 29. februar, ca. −0,2 %. Det deployede sammenlignelige measure udelader skuddagen og viser 22.373.755,00 for 2016, dvs. −1,35 %. Sammenlign ikke hele 2015 med et ufuldstændigt 2016 som om begge var helår. Det nuværende valutaformat `kr.` skal afklares.
 
 #### Side 1 – Executive Pulse
 **Spørgsmål:** Hvordan performer salget, og sammenligner vi de rigtige perioder? **Krav:** R1, R2. **Bruger:** CEO/Finance.
@@ -364,7 +398,7 @@ Eksamenspointe: med Live Connection kan man **kun lave report-level measures** i
 - Stort line chart: dato/måned på X; aktuelt salg og sammenligneligt sidste år på Y. Kalenderhierarki giver drill-down år → kvartal → måned.
 - Mindre målvisual: margin mod 50 % som projektvalgt mål, fx bar chart med reference line. Vis sidste fakturadato og en tydelig advarsel ved ufuldstændigt år.
 - Matrix: år → måned med salg, profit, margin og sammenlignelig YoY. Års- og territory-slicers filtrerer siden.
-- **Tabular:** salg, profit og margin findes; sidste salgsdato, sammenlignelig aktuel/periode sidste år, YoY og kalenderhierarki skal implementeres og testes.
+- **Tabular:** salg, profit, margin og de sammenlignelige measures er deployet; periodeberegningerne er kontrolleret mod SQL. Kalenderhierarkiets drill-down skal stadig testes.
 - **Screenshot:** hele siden med 2016 valgt, sammenlignelig vækst og datoadvarsel synlige.
 
 #### Side 2 – Territory Explorer
@@ -374,7 +408,7 @@ Eksamenspointe: med Live Connection kan man **kun lave report-level measures** i
 - Horisontal territory-leaderboard: `Sales Territory` og `Total Net Sales`.
 - Drill-down-matrix: territory → state → city med salg, profit, margin og andel af en tydeligt defineret total.
 - Small multiples: måned på X, salg på Y, opdelt pr. territory; klik på et område for at filtrere de øvrige visuals.
-- **Tabular:** geografi og basemeasures findes; hierarki og andel under forskellige filtre skal implementeres/valideres. Employee-dimension og relation mangler i den deployede model og er en forudsætning for en sælger-ranking og R4.
+- **Tabular:** geografihierarkiet er deployet og kontrolleret i serverens metadata; drill-down og regional andel under forskellige filtre skal stadig testes. Employee-dimension, relation og `Salesperson Share %` er deployet og valideret; sælger-ranking skal stadig laves og testes.
 - **Valideret:** Southeast havde ca. 38,27 mio. i net sales for hele datasættet; angiv altid den valgte periode.
 - **Screenshot:** vælg én territory, så kort, leaderboard og matrix viser samme filterkontekst.
 
@@ -385,7 +419,7 @@ Eksamenspointe: med Live Connection kan man **kun lave report-level measures** i
 - Top 10 bar chart med produkter rangeret efter `Total Profit`.
 - 100 % stacked bar med chiller/dry og salg, plus matrix med produkt, farve, antal, salg, profit og margin.
 - Slicers for år, farve og chiller; klik på en boble for at filtrere produktmatricen.
-- **Tabular:** produkt, farve, `Is Chiller Stock`, salg, profit, margin og chiller-measures findes; `Total Quantity` og eventuelt `Price Band` skal laves.
+- **Tabular:** produkt, farve, `Is Chiller Stock`, salg, profit, margin, chiller-measures, `Total Quantity` og `Price Band` findes.
 - **Valideret:** chiller forekommer kun i 2016; chiller-salg er ca. 1,14 mio. ud af 22,63 mio. i 2016, ca. 5,0 %. Vis periode tydeligt.
 - **Screenshot:** scatter med valgt vare, Top 10 og 2016-filter.
 
@@ -395,7 +429,7 @@ Eksamenspointe: med Live Connection kan man **kun lave report-level measures** i
 - Cards: known sales, unknown sales og unknown sales-line %. Angiv altid, om andelen måler **salgslinjer** eller **net sales**.
 - Stacked column/area chart med known vs. unknown over tid; Top 10 kendte kunder efter salg med Unknown udelukket; buying-group → customer-matrix med salg, profit og margin.
 - Klik på en buying group for at filtrere kundelisten. Valgt kundes trend kan vises på siden, alternativt på en separat drillthrough-side.
-- **Tabular:** customer/buying group og basemeasures findes; `Customer Type`, known/unknown sales, antal og andele skal laves; ranking er valgfri.
+- **Tabular:** customer/buying group, `Customer Type`, known/unknown sales, ukendte salgslinjer og andele er deployet og kontrolleret; ranking er valgfri.
 - **Valideret:** 84.297 af 228.265 salgslinjer er Unknown, ca. 36,9 %; 63.528.695,70 af 172.261.341,20 i net sales er også ca. 36,9 %. Nævnerne er forskellige selv om procentsatserne ligner hinanden.
 - **Screenshot:** known/unknown-linjer og net sales samt topkundeliste uden Unknown.
 
@@ -405,10 +439,10 @@ Eksamenspointe: med Live Connection kan man **kun lave report-level measures** i
 - Waterfall: `Sales Territory` som kategori og **Sales Change Comparable** som værdi, for at vise positive og negative områdesbidrag.
 - Decomposition tree: analysér salg eller sammenlignelig ændring; forklar med territory, buying group, produkt/farve. Brug det til at opdage mulige forklaringer, ikke til at påstå kausalitet.
 - Driver-matrix: territory → produkt med aktuelt sammenligneligt salg, sammenligneligt sidste års salg, ændring og ændring %. Vælg 2016, klik et territory-bidrag, og undersøg dimensioner og tal.
-- **Tabular:** sammenlignelig aktuel/periode sidste år og difference skal implementeres og testes. Kontrollér, at områdesbidrag summerer til den samlede ændring under de valgte filtre. Kald ikke visualet en start-til-slut-bridge, medmindre start- og slutværdier faktisk indgår korrekt.
+- **Tabular:** sammenlignelig aktuel/periode sidste år og difference er deployet og testet. Områdernes bidrag summerer til totalen for 2016; kontrollér også de valgte filtre i visualet. Kald ikke visualet en start-til-slut-bridge, medmindre start- og slutværdier faktisk indgår korrekt.
 - **Screenshot:** 2016 vs. samme periode i 2015 med valgt territory, waterfall og udvidet decomposition tree.
 
-**Begrænsning R7:** Salgsmodellen indeholder ikke ordrelinjer og dokumenterer ikke Fill Rate/Backorder Count. Det kræver den planlagte transaktionelle model eller en gennemtænkt modeludvidelse; dæk det eventuelt i Excel eller en separat rapport. Fortolkningen af kravet om en separat transaktionel model bør bekræftes med underviseren. Leveringstid er ikke en erstatning: 227.981 salgslinjer har én dag mellem faktura og levering, 284 mangler leveringsdato (SQL-kontrol 2/12).
+**Begrænsning R7:** Den separate ordremodel er implementeret og testet, men har endnu ingen rapportvisning. Picking rate er ikke dokumentation for levering eller en entydigt defineret fill rate. Leveringstid er ikke en erstatning: 227.981 salgslinjer har én dag mellem faktura og levering, 284 mangler leveringsdato (SQL-kontrol 2/12).
 
 **Anbefalet rækkefølge:** 1 → 2 → 3 → 4 → 5. Test measures mod SQL og under flere filterkombinationer, især 2016, før visuals og screenshots færdiggøres. Gem screenshots i `Rapport/img/` og tilføj figurtekst med filtre, periode og verificeret indsigt.
 
@@ -456,14 +490,14 @@ Eksamenspointe: med Live Connection kan man **kun lave report-level measures** i
 | **Del 2** | | | |
 | 4 | Stjerneskema i Power BI (Import) | Kort teori, relationer i PBI, kalkuleret kolonne, visuals | 2 |
 | 5 | Tabular-model (SSAS) | Tabular vs. multidimensional, VertiPaq, Import vs. DirectQuery, datakilde/import, deploy/process, relationer (aktive/inaktive), hierarkier, partitions, (rolle) | 5 |
-| 6 | DAX | Row vs. filter context, kalkulerede kolonner (RELATED/LOOKUPVALUE/SWITCH), aggregater & iteratorer, CALCULATE/ALL/ALLSELECTED/USERELATIONSHIP, time intelligence (inkl. sammenlignelig YoY), KPI'er, calculation group – dimensionel **og** transaktionel model | 7 |
+| 6 | DAX | Row vs. filter context, kalkulerede kolonner (RELATED/LOOKUPVALUE/SWITCH), aggregater & iteratorer, CALCULATE/ALL/ALLSELECTED/USERELATIONSHIP, time intelligence (inkl. sammenlignelig YoY), KPI'er, calculation group; implementeret transaktionel ordremodel | 7 |
 | 7 | Excel | Forbindelse, PivotTable/-Chart, hierarkier, slicers/timeline, KPI, calc group | 3 |
 | 8 | Power BI på tabular-modellen | Live Connection, sider/visuals pr. krav, interaktivitet, drillthrough/tooltip, storytelling, fund/indsigter | 6 |
 | 9 | AI i BI-projektet | Setup (VS Code + Copilot + Power BI MCP), eksempler (prompts/resultater/screenshots), refleksion: fordele/ulemper, do's & don'ts, human in the loop, test/validering | 4 |
 | 10 | Konklusion | Opfyldelse af krav, læring, videre arbejde | 1 |
 | – | Bilag | Komplet DAX-liste, AI-log-uddrag | – |
 
-Rapporten skrives løbende direkte i `Rapport/BUI_Report_WWI.docx` (engelsk). Den indeholder allerede forside, indholdsfortegnelse, alle overskrifter og udkast til kapitel 1–3 og 9.1–9.2. Orange `[TO WRITE]`-tekst markerer, hvad der mangler, og grå `[Figure: …]` markerer pladsholdere til screenshots. Opdatér indholdsfortegnelsen med højreklik → *Update Field*. Hvert afsnit følger skabelonen: **kort teori → implementering → screenshot/kode → begrundelse/indsigt**.
+Rapporten skrives på engelsk i [Google Docs](https://docs.google.com/document/d/1MHPu4mLLEJdzz4tq01v1OpOBEy6KQFZgeRbSzjIFZhQ/edit). Afsnit 6.9 beskriver den deployede og testede ordremodel; mange øvrige afsnit og figurer er stadig markeret som planlagte. Kontrollér indholdsfortegnelse, figurer og indhold før PDF-eksport. Hvert afsnit følger skabelonen: **kort teori → implementering → screenshot/kode → begrundelse/indsigt**.
 
 ---
 
@@ -473,11 +507,11 @@ Rapporten skrives løbende direkte i `Rapport/BUI_Report_WWI.docx` (engelsk). De
 - [x] Rapport-skabelon `Rapport/BUI_Report_WWI.docx` oprettet
 - [ ] 3.2 Rettelser (Date table, skjulte kolonner, $-format, DIVIDE uden 0)
 - [ ] 3.3 Kalkulerede kolonner (7)
-- [ ] 3.4 Hierarkier (4)
+- [x] 3.4 Hierarkier (4; drill-down i Power BI mangler at blive testet)
 - [ ] 3.5–3.7 Measures (basis, CALCULATE, time intelligence)
 - [ ] 3.8 KPI'er (2) + calculation group
 - [ ] 3.9 Partitions (+ evt. rolle, Employee)
-- [ ] 3.10 Transaktionel model
+- [x] 3.10 Transaktionel model
 - [ ] 4 Excel-ark
 - [ ] 5.5 PBI Import-fil
 - [ ] 5.2–5.4 PBI Live-fil (5 sider; drillthrough/tooltip valgfrit)
