@@ -1,4 +1,4 @@
-# PROJEKTPLAN – BUI eksamensprojekt (Wide World Importers)
+﻿# PROJEKTPLAN – BUI eksamensprojekt (Wide World Importers)
 
 > **Solo-projekt** · Aflevering af PDF på WiseFlow: **fredag 18/12/2026** · Mundtlig eksamen: **11.–12/1/2027** (20 min.)
 > Kilder: `Documents/Project_description_v3.pdf`, `Documents/Exam info A26.pdf`, kursusslides og `Example BUI Project S20 - for inspiration.pdf`.
@@ -7,21 +7,39 @@
 
 ---
 
-## Aktuel status og næste gang – 6/12-2026
+## Status 14/12-2026 (nyeste – gælder frem for afsnittet nedenfor)
+
+- **Rapport:** `Rapport\BUI_Report_WWI.docx` er den eneste rapportfil (billeder i `Rapport\img\`). Den er forkortet og sproget er ryddet; ca. 31 sider (målt i Word, før indholdsfortegnelsen er opdateret) og har 22 skærmbilleder. Navn og studienummer er udfyldt.
+- **Billeder:** 2.1, 2.2, 3.1, 4.1, 4.2, 5.1, 5.2, 6.1–6.5, 7.1, 7.2, 8.1–8.7 og B.2 er indsat. 9.1, B.1 og B.3 er erstattet af ægte AI-log-uddrag (tekst); B.4 er nyt.
+- **AI-log:** `AI-log\AI-log_PowerBI_sider.md` – uddrag fra den rigtige samtale (planlægning, de fem sider, spørgsmål, feedback). Skal ikke omskrives.
+- **Model:** `Model.bim` er deployet (Puerto Rico i `Map State`).
+- **Mangler:** opdatér indholdsfortegnelsen efter upload til Docs, eksportér PDF, gem begge Power BI-filer som `.pbix`, afklar valuta (`kr.`), commit i Git, slet det ekstra Docs-dokument "BUI_Report_WWI_med_billeder" på Drev (oprettet 12/12).
+
+## Aktuel status og næste gang – 9/12-2026 (historisk)
 
 **Færdigt og kontrolleret**
 - Begge projekter ligger i `TabularModel\WWI_Tabular.slnx` og er deployet separat på `LENOVO-MG\TABULAR`: salgsmodellen som `WideWorldImportersTabular` og ordremodellen som `WWI_Transactional`.
 - Salgsmodellen har fire hierarkier og en markeret datotabel. DAX-kontrol efter ordremodellens deploy: 228.265 salgslinjer, net sales 172.261.341,20 og profit 85.729.180,90. Sammenlignelig 2016-vækst er −1,35 % uden 29. februar.
 - Ordremodellens fire tabeller, relationer og syv measures er deployet og testet mod SQL uden filtre, for 2015 og med produktfilter. De to ordretællinger er formateret som heltal. Se §3.10 for kontroltal og begrænsninger.
-- [Google Docs-rapporten](https://docs.google.com/document/d/1MHPu4mLLEJdzz4tq01v1OpOBEy6KQFZgeRbSzjIFZhQ/edit) er opdateret med ordremodellen, R7, bus matrix og den korrigerede sammenlignelige vækst. Mange øvrige afsnit og screenshots mangler stadig.
+- Excel-arbejdsbogen `Excel\WWI_Sales_Analysis.xlsx` har en PivotTable over geografi pr. år med Total Net Sales, Total Profit og Profit Margin %. Totalerne matcher modellens kontroltal. Arbejdsbogen er forbundet til workspace-databasen `TabularKapitel8_Marcus Lykkegaard_…` for `WWI_Tabular`-projektet (databasenavnet står i projektets `.settings`-fil); den indeholder den model, der blev åbnet i projektet. Arkfanen hedder `Sales by Territory`. Diagram, slicere/tidslinje, calc-group/KPI-visninger og dashboard mangler stadig. Data for 2016 går kun til 31/5; valutaformatet `kr.` skal afklares.
+- [Google Docs-rapporten](https://docs.google.com/document/d/1MHPu4mLLEJdzz4tq01v1OpOBEy6KQFZgeRbSzjIFZhQ/edit) er opdateret med ordremodellen, R7, bus matrix, den korrigerede sammenlignelige vækst samt verificerede implementeringsstatusser for Tabular, DAX, transaktionsmodellen og Excel. Excel-screenshotet fra `Rapport\img\sales-by-territory-pivot.png` er allerede indsat i rapporten; upload/indsættelse mangler ikke længere. Flere øvrige afsnit og screenshots mangler stadig.
+- **9/12-2026:** `Sales KPI`, `Margin KPI` og calculation group'en `Time Calculation` (8 items, inkl. sammenlignelige PY/YoY %) er tilføjet i `TabularModel\WWI_Tabular\Model.bim`, deployet til `WideWorldImportersTabular` og **verificeret på serveren** (25 measures, 8 items; kontroltal 228.265 linjer, net sales 172.261.341,20, profit 85.729.180,90; sammenlignelig 2016 −1,35 % mod naiv −58,08 %; Sales KPI grøn 2014 og 2015, gul 2016, tom 2013; Margin KPI gul alle år). `QTD` giver ingen værdi for hele 2016, fordi sidste kvartal ikke har salg. Modellen er sat til `DiscourageImplicitMeasures`.
+- **10/12-2026:** Power BI-rapporten er bygget som PBIP: `PowerBI\WWI_Tabular_Live.pbip` (live forbindelse til `WideWorldImportersTabular` på `LENOVO-MG\TABULAR`, via `WWI_Tabular_Live.SemanticModel\modelReference.json`). Fire sider med 30 visuals: 1 Overview (R1, R2), 2 Geography og salespeople (R3, R4), 3 Products (R5), 4 Customers (R6). Alle fire sider er åbnet i Power BI Desktop og viser data fra den deployede model (kontroltal: net sales 172,26 mio., profit 85,73 mio., margin 49,77 %, kendte 108,73 mio. og ukendte 63,53 mio.). **Ikke testet:** drill-down ved klik i hierarkierne, krydsfiltrering, slicer-valg. **Ikke lavet:** drill-through, tooltip-side, bookmarks, kort, ordremodel (R7, kræver eget rapport/forbindelse til `WWI_Transactional`), RANKX/top 10. KPI'erne vises som tabel (værdi, mål, status), fordi det native KPI-visual ikke viste data.
+- **10/12-2026 (Overview, opdateret):** diagram, KPI-tabel og kontroltabel findes i tre niveauer (år, kvartal, måned); knapperne Year / Quarter / Month (bogmærker) skifter alle sammen, så tabellerne viser samme perioder som grafen (Q1–Q4, januar–december). Hver diagramversion har drill-pile (år › kvartal › måned; kvartal › måned). Alle tre niveauer og drill-pilene er set i Desktop. Skift med knapperne kræver Ctrl+klik i Desktop; selve bogmærke-skiftet er ikke testet af assistenten. Drill i diagrammet flytter ikke tabellernes niveau (Power BI kan ikke styre andre visuals' niveau); brug knapperne. Klik på en søjle filtrerer tabellerne til den periode. Kvartaler og måneder summeres på tværs af år; brug års-slicer for ét år.
+- **10/12-2026 (5 sider):** siden "Geography and salespeople" er delt i `2 Geography (R3)` (kort med drill state › city, søjler pr. territorium, matrix på Geography-hierarkiet) og `3 Salespeople (R4)` (søjler og tabel pr. sælger). Products og Customers er nr. 4 og 5. **Kortet er ikke set tegnet:** Desktop viser "Map and filled map visuals are disabled" (File › Options and settings › Options › Global › Security › "Use Map and Filled map visuals"; Bing-baseret, skal slås til af brugeren). Hvis byer/stater ikke placeres rigtigt, kan kolonnernes dataCategory (Country, StateOrProvince, City) sættes i `Model.bim` og modellen deployes. Donut over territorier er fjernet fra geografisiden.
+- **10/12-2026 (kort og design):** kort slået til i Desktop og kontrolleret: Geography-kortet tegnes, startniveau land (USA), drill land › stat › by. Land er tilføjet som første niveau, fordi stater (fx Georgia) ellers placeres forkert. Salespeople-siden er udbygget (5 nøgletal, 4 visuals, scorecard). Fælles design på alle 5 sider (lys baggrund, hvide afrundede visuals, større kortværdier). Overview: KPI-tabel bredere, Margin KPI Goal fjernet, kontroltabel højere. **`Model.bim` er ændret (ikke deployet):** `dataCategory` City/StateOrProvince/Country på `Dimension City`. Deploy for at forbedre kortets placering; derefter kan kortet starte på stat-niveau.
+- **10/12-2026 (kort, fejlrettelse):** kortet viste forkerte prikker, fordi data er uren/tvetydig (Georgia = landet, `Massachusetts[E]`, `Puerto Rico (US Territory)`, bynavne i mange stater). `Dimension City` har fået beregnede kolonner `Map State` ("Georgia, United States") og `Map City` ("City, State, United States"), testet mod live-data (37.941 unikke steder = by+stat). Kortet bruger nu `Map State` › `Map City`. **Kræver deploy af `WWI_Tabular`** før kortet virker; derefter skal kortet kontrolleres (Alaska, Georgia, Puerto Rico).
+- **10/12-2026 (rapporttekst indsat):** al tekst fra `Rapport\Rapport_tekst_til_indsaettelse.md` er indsat i Google Docs (kap. 2–10 og bilag A og B, nyt 7.1). Alle `[PLANNED FIGURE]`-markører er erstattet af figurtekster plus `[SCREENSHOT x.x – …]`-linjer (kursiv) med vejledning til program, model og side. Skærmbillederne mangler (brugeren indsætter dem). Den automatiske indholdsfortegnelse blev forurenet af en søg-og-erstat og **skal opdateres i Google Docs** (klik i indholdsfortegnelsen → opdater-ikonet). Kap. 4 (Power BI Import-model) er stadig ikke lavet; `[Name]` og studienummer på forsiden mangler.
+- **10/12-2026 (Import-model, kap. 4):** `PowerBI\WWI_StarSchema_Import.pbip` er bygget som selvstændig, lille Import-model (Fact Sale + 5 dimensioner fra `WideWorldImportersDW`, 6 relationer, datotabel, beregnet kolonne `Price Band`, 5 measures, 1 rapportside). Data indlæst og kontrolleret (228.265 linjer, net sales 172.261.341,20, profit 85.729.180,90, 70.510 fakturaer). **Projektfilen indeholder ikke data:** åbn filen og klik **Refresh**, og gem evt. som `.pbix` (File → Save as) til aflevering. Kap. 4 er skrevet i rapporten; figur 4.1 (Model view) og 4.2 mangler skærmbilleder.
 - SQL Server bruger et lokalt betroet certifikat, og Visual Studio-importen virker. Backups af begge SQL-databaser er verificeret med `RESTORE VERIFYONLY`; dette er ikke en fuld gendannelsestest. Certifikat og TCP-forbehold fremgår af §3.10.
 
 **Start her næste gang**
 1. Åbn solutionen og kontrollér, at SQL Server og Analysis Services kører. Lad den eksisterende certifikatopsætning være, medmindre der opstår en konkret fejl.
-2. Start med Excel: forbind en PivotTable til `localhost\TABULAR` / `WideWorldImportersTabular`, og test salg, kalenderhierarki og filtre mod de kendte kontroltal. Se §4.
-3. Byg derefter Power BI-visualiseringerne på salgsmodellen; test live connection, filtre og drill-down. Brugeren bygger selv visuals. Ordremodellen er separat, så dens eventuelle visning skal forbindes til `WWI_Transactional`.
-4. Afklar derefter den lille Power BI Import-model og eventuelle KPI'er, calculation group og partitions ud fra tid og opgavekrav. De er ikke dokumenteret som implementeret og skal ikke beskrives som færdige.
-5. Færdiggør rapportens manglende afsnit, screenshots og AI-refleksion; kontrollér tal og indholdsfortegnelse, og eksportér til PDF før aflevering.
+2. ~~Deploy KPI'er og `Time Calculation`~~ **Gjort og verificeret 9/12** (se status ovenfor). Tag screenshots af modellen med KPI'er og calculation group til rapporten, når du alligevel tager figurer.
+3. Afklar valutaen (`kr.` er uafklaret), og tag derefter screenshots af den deployede model til rapporten.
+4. **Verificér Power BI-rapporten** (`PowerBI\WWI_Tabular_Live.pbip`, åbnes i Power BI Desktop): tjek alle fire sider, klik gennem hierarkierne (drill-down), slicer og krydsfiltrering, og ret layout efter smag. Tag derefter screenshots af siderne til rapporten (kapitel 8). Ordremodellen (R7) kræver en egen rapport mod `WWI_Transactional`. Excel (diagram, slicere, KPI-/calc-group-ark) blokerer ikke.
+5. Afklar derefter den lille Power BI Import-model (kapitel 4), partitions og eventuel RANKX-measure til top-kunder ud fra tid og opgavekrav. De er ikke implementeret og skal ikke beskrives som færdige.
+6. Færdiggør rapportens manglende afsnit: kapitel 8 (Power BI), 9.3 (AI-refleksion), 10 (konklusion), bilag A/B og de planlagte figurer. Kontrollér tal og indholdsfortegnelse, og eksportér til PDF før aflevering (fredag 18/12).
 
 Git-ændringer er ikke committet; brugeren håndterer Git manuelt.
 
@@ -37,12 +55,12 @@ BUI_EXAMPROJECT/
 │  ├─ WWI_Tabular/                Model.bim, WWI_Tabular.smproj (deploy-DB = WideWorldImportersTabular)
 │  └─ WWI_Transactional/          separat projekt (deploy-DB = WWI_Transactional)
 ├─ PowerBI/                       planlagte Power BI-filer
-├─ Excel/                         planlagt Excel-arbejdsbog
+├─ Excel/                         WWI_Sales_Analysis.xlsx (påbegyndt)
 ├─ Rapport/
-│  └─ img/                        planlagte screenshots til rapporten
+│  └─ img/                        screenshots til rapporten
 └─ AI-log/                        prompts, chat-eksporter, screenshots (krav 6)
 ```
-- Den aktive rapport skrives i Google Docs, som angivet ovenfor; lokale filnavne for Excel og Power BI er mål, ikke bevis på færdige filer.
+- Den aktive rapport skrives i Google Docs, som angivet ovenfor. Excel-arbejdsbogen findes lokalt; Power BI-filerne er fortsat planlagte.
 - VS-projektet er kopieret fra `source\repos\TabularKapitel8` (uden `bin/obj/.vs`) og omdøbt til `WWI_Tabular`. Originalen er urørt og kan slettes, når du har bekræftet, at den nye virker.
 - Modellen er **deployet som `WideWorldImportersTabular`** (1/12-2026) og verificeret: 228.265 salgsrækker, Net Sales = 172.261.341,20. Den gamle DB `TabularKapitel8` ligger stadig på serveren og kan slettes i SSMS.
 
@@ -66,7 +84,7 @@ Tabellen er en historisk baseline; brug den aktuelle status ovenfor, ikke tabell
 | MCP-forbindelse | `localhost\TABULAR` | MCP afviser hostnavnet `lenovo-mg`; **`localhost\TABULAR` virker** | Brug `localhost\TABULAR` i MCP (eller sæt env-var `PBI_MODELING_MCP_ALLOWED_CONNECTION_HOSTS=lenovo-mg` og genstart MCP) |
 
 ### 0.1 Beslutning: databasenavn ✅
-- Besluttet og udført: projektets deploy-database er sat til `WideWorldImportersTabular`, og modellen er deployet og processeret. Alle forbindelser bruger dette navn.
+- Besluttet og udført: salgsprojektets deploy-database er sat til `WideWorldImportersTabular`, og modellen er deployet og processeret.
 
 ### 0.1a Opdatering 5/12-2026
 - `Dimension Date[Date]` er markeret som datonøgle. `Total Quantity`, `Invoice Count` og `Avg Sales per Invoice` er tilføjet og deployet.
@@ -283,12 +301,11 @@ Testresultater: 2014 = +9,24 %, 2015 = +8,14 %, 2016 naiv = ca. −58,1 % vs. **
 Sales Target:=[Sales PY Comparable] * 1.08
 Margin Target:=0.50
 ```
-- [ ] **KPI 1 – Sales KPI:** i measure grid højreklik `Total Net Sales` → *Create KPI…* → Target = measure `Sales Target` → status-thresholds (pct. af target): rød < **95 %**, gul 95–100 %, grøn ≥ **100 %** → vælg ikonstil.
-- [ ] **KPI 2 – Margin KPI:** på `Profit Margin %` → Target = `Margin Target` → rød < **49 %**, gul 49–50 %, grøn ≥ **50 %**.
+- [x] **KPI 1 – Sales KPI** (9/12-2026, deployet og verificeret): værdi `Sales Comparable`, mål `Sales PY Comparable × 1.08`, status grøn ≥ 100 %, gul ≥ 90 %, rød < 90 % af målet (ændret fra de oprindelige 95 %).
+- [x] **KPI 2 – Margin KPI** (deployet og verificeret): værdi `Profit Margin %`, mål 50 %, grøn ≥ 50 %, gul ≥ 49 %, rød < 49 %.
 
-**Calculation group** (*Tabular Model Explorer → højreklik Calculation Groups → New Calculation Group*):
-- [ ] Navn: `Time Intelligence`; omdøb kolonnen til `Time Calculation`.
-- [ ] Calculation items (Ordinal i parentes):
+**Calculation group** (9/12-2026, deployet og verificeret): navn `Time Calculation` med kolonnen `Time Calculation` og otte items: Current, YTD, QTD, Prior Year, YoY, YoY %, Prior Year (Comparable) og YoY % (Comparable). De sammenlignelige items bruger samme datoregler som `Sales PY Comparable`. Den tidligere skitse nedenfor er historisk.
+- [x] Calculation items oprettet (se `Model.bim`).
 
 | Item | Expression |
 |---|---|
@@ -353,11 +370,16 @@ RETURN IF(NOT ISBLANK(Cur) && NOT ISBLANK(PY), DIVIDE(Cur - PY, PY))
 ---
 
 ## 4. Excel (Pivot) – plan
-- [ ] Excel → *Data → Get Data → From Database → From Analysis Services* → `localhost\TABULAR` → databasen.
+- [x] Arbejdsbog gemt som `Excel\WWI_Sales_Analysis.xlsx`; PivotTable bruger Geography i rækker, Calendar Year i kolonner og Total Net Sales, Total Profit samt Profit Margin % som værdier. Total Net Sales = 172.261.341,20. Arkfanen hedder `Sales by Territory`.
+- [x] PivotTable-screenshot gemt i `Rapport\img\sales-by-territory-pivot.png`.
+- [x] PivotTable-screenshot indsat i Google Docs-rapporten.
+- [x] PivotTable bruger workspace-databasen for `WWI_Tabular` (`TabularKapitel8_Marcus Lykkegaard_…`), som indeholder den aktuelle model; totalerne er kontrolleret.
+- [ ] Afklar beløbsvalutaen; Excel viser aktuelt `kr.`.
+- [ ] Tilføj et passende diagram og slicer(e) til geografianalysen; hold marginprocent adskilt fra beløbsskalaen.
 - [ ] **Ark 1 "Salg over tid":** PivotTable rækker = Calendar-hierarki, værdier = Total Net Sales, Profit Margin %, YoY Growth % (Comparable); PivotChart (søjle + linje); **Timeline** på Date; slicer på Sales Territory.
 - [ ] **Ark 2 "Calc group":** rækker = Customer Hierarchy, kolonner = `Time Calculation` (Current/YTD/PY/YoY %), værdi = Total Net Sales.
 - [ ] **Ark 3 "KPI":** vis Sales KPI og Margin KPI (Value/Goal/Status) pr. år/kvartal.
-- [ ] Overvej en lille Excel-visning af ordredelen, når den separate model er implementeret.
+- [x] Ordredelen i Excel (10/12-2026): fanen `Order fulfilment` i `Excel\WWI_Sales_Analysis.xlsx` har fire PivotTables og et PivotChart mod `WWI_Transactional` (samlet, chiller/tørvarer, top 10 produkter efter bestilt mængde, diagramdata). Tallene stemmer med kontroltallene (73.595 ordrer, 7.538 backorders, 231.412 linjer, 9.310.904/8.950.628 enheder, 96,13 %). Dækker R7 uden en ekstra Power BI-rapport. Ingen slicer (pivoterne har separate caches). Sikkerhedskopi af filen før ændringen ligger i sessionsmappen.
 - [ ] Lille "Excel dashboard": slicers forbundet til flere pivots (*Report Connections*), skjul feltknapper.
 
 ---
@@ -497,7 +519,7 @@ Eksamenspointe: med Live Connection kan man **kun lave report-level measures** i
 | 10 | Konklusion | Opfyldelse af krav, læring, videre arbejde | 1 |
 | – | Bilag | Komplet DAX-liste, AI-log-uddrag | – |
 
-Rapporten skrives på engelsk i [Google Docs](https://docs.google.com/document/d/1MHPu4mLLEJdzz4tq01v1OpOBEy6KQFZgeRbSzjIFZhQ/edit). Afsnit 6.9 beskriver den deployede og testede ordremodel; mange øvrige afsnit og figurer er stadig markeret som planlagte. Kontrollér indholdsfortegnelse, figurer og indhold før PDF-eksport. Hvert afsnit følger skabelonen: **kort teori → implementering → screenshot/kode → begrundelse/indsigt**.
+Rapporten skrives på engelsk i [Google Docs](https://docs.google.com/document/d/1MHPu4mLLEJdzz4tq01v1OpOBEy6KQFZgeRbSzjIFZhQ/edit). Kapitel 2–7 er skrevet; kapitel 5–7 har fuld tekst (teori, udført arbejde, DAX-uddrag fra Model.bim og senere brug), og fremtidigt arbejde er tydeligt markeret. Kapitel 8 (Power BI), 9.3 (AI-refleksion), 10 (konklusion), bilag A/B og de planlagte figurer mangler stadig. Kontrollér indholdsfortegnelse, figurer og indhold før PDF-eksport. Hvert afsnit følger skabelonen: **kort teori → implementering → screenshot/kode → begrundelse/indsigt**.
 
 ---
 
@@ -509,7 +531,7 @@ Rapporten skrives på engelsk i [Google Docs](https://docs.google.com/document/d
 - [ ] 3.3 Kalkulerede kolonner (7)
 - [x] 3.4 Hierarkier (4; drill-down i Power BI mangler at blive testet)
 - [ ] 3.5–3.7 Measures (basis, CALCULATE, time intelligence)
-- [ ] 3.8 KPI'er (2) + calculation group
+- [x] 3.8 KPI'er (2) + calculation group
 - [ ] 3.9 Partitions (+ evt. rolle, Employee)
 - [x] 3.10 Transaktionel model
 - [ ] 4 Excel-ark
@@ -517,3 +539,4 @@ Rapporten skrives på engelsk i [Google Docs](https://docs.google.com/document/d
 - [ ] 5.2–5.4 PBI Live-fil (5 sider; drillthrough/tooltip valgfrit)
 - [ ] 7 AI-log løbende
 - [ ] 8 Rapport → PDF → WiseFlow 18/12
+

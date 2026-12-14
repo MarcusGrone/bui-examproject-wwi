@@ -1,0 +1,515 @@
+{
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "discourageImplicitMeasures": true,
+    "sourceQueryCulture": "en-US",
+    "tables": [
+      {
+        "name": "Fact Sale",
+        "columns": [
+          {
+            "name": "Sale Key",
+            "dataType": "int64",
+            "sourceColumn": "Sale Key",
+            "isHidden": true,
+            "summarizeBy": "none"
+          },
+          {
+            "name": "City Key",
+            "dataType": "int64",
+            "sourceColumn": "City Key",
+            "isHidden": true,
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Customer Key",
+            "dataType": "int64",
+            "sourceColumn": "Customer Key",
+            "isHidden": true,
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Stock Item Key",
+            "dataType": "int64",
+            "sourceColumn": "Stock Item Key",
+            "isHidden": true,
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Invoice Date Key",
+            "dataType": "dateTime",
+            "sourceColumn": "Invoice Date Key",
+            "isHidden": true,
+            "formatString": "Long Date",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Delivery Date Key",
+            "dataType": "dateTime",
+            "sourceColumn": "Delivery Date Key",
+            "isHidden": true,
+            "formatString": "Long Date",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Salesperson Key",
+            "dataType": "int64",
+            "sourceColumn": "Salesperson Key",
+            "isHidden": true,
+            "summarizeBy": "none"
+          },
+          {
+            "name": "WWI Invoice ID",
+            "dataType": "int64",
+            "sourceColumn": "WWI Invoice ID",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Quantity",
+            "dataType": "int64",
+            "sourceColumn": "Quantity",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "Unit Price",
+            "dataType": "double",
+            "sourceColumn": "Unit Price",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Total Excluding Tax",
+            "dataType": "double",
+            "sourceColumn": "Total Excluding Tax",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "Tax Amount",
+            "dataType": "double",
+            "sourceColumn": "Tax Amount",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "Profit",
+            "dataType": "double",
+            "sourceColumn": "Profit",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "Total Including Tax",
+            "dataType": "double",
+            "sourceColumn": "Total Including Tax",
+            "summarizeBy": "sum"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Fact Sale",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(\"localhost\\TABULAR\", \"WideWorldImportersDW\"),",
+                "    Fact_Sale = Source{[Schema=\"Fact\",Item=\"Sale\"]}[Data],",
+                "    Selected = Table.SelectColumns(Fact_Sale, {\"Sale Key\", \"City Key\", \"Customer Key\", \"Stock Item Key\", \"Invoice Date Key\", \"Delivery Date Key\", \"Salesperson Key\", \"WWI Invoice ID\", \"Quantity\", \"Unit Price\", \"Total Excluding Tax\", \"Tax Amount\", \"Profit\", \"Total Including Tax\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"Sale Key\", Int64.Type}, {\"City Key\", Int64.Type}, {\"Customer Key\", Int64.Type}, {\"Stock Item Key\", Int64.Type}, {\"Invoice Date Key\", type datetime}, {\"Delivery Date Key\", type datetime}, {\"Salesperson Key\", Int64.Type}, {\"WWI Invoice ID\", Int64.Type}, {\"Quantity\", Int64.Type}, {\"Unit Price\", type number}, {\"Total Excluding Tax\", type number}, {\"Tax Amount\", type number}, {\"Profit\", type number}, {\"Total Including Tax\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Total Net Sales",
+            "expression": "SUM('Fact Sale'[Total Excluding Tax])",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Total Profit",
+            "expression": "SUM('Fact Sale'[Profit])",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Profit Margin %",
+            "expression": "DIVIDE([Total Profit], [Total Net Sales])",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Invoice Count",
+            "expression": "DISTINCTCOUNT('Fact Sale'[WWI Invoice ID])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Sales YTD",
+            "expression": "CALCULATE([Total Net Sales], DATESYTD('Dimension Date'[Date]))",
+            "formatString": "#,0.00"
+          }
+        ]
+      },
+      {
+        "name": "Dimension Date",
+        "columns": [
+          {
+            "name": "Date",
+            "dataType": "dateTime",
+            "sourceColumn": "Date",
+            "formatString": "Long Date",
+            "summarizeBy": "none",
+            "isKey": true
+          },
+          {
+            "name": "Calendar Year",
+            "dataType": "int64",
+            "sourceColumn": "Calendar Year",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Calendar Month Number",
+            "dataType": "int64",
+            "sourceColumn": "Calendar Month Number",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Month",
+            "dataType": "string",
+            "sourceColumn": "Month",
+            "sortByColumn": "Calendar Month Number",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Short Month",
+            "dataType": "string",
+            "sourceColumn": "Short Month",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Fiscal Year",
+            "dataType": "int64",
+            "sourceColumn": "Fiscal Year",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Dimension Date",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(\"localhost\\TABULAR\", \"WideWorldImportersDW\"),",
+                "    Dimension_Date = Source{[Schema=\"Dimension\",Item=\"Date\"]}[Data],",
+                "    Selected = Table.SelectColumns(Dimension_Date, {\"Date\", \"Calendar Year\", \"Calendar Month Number\", \"Month\", \"Short Month\", \"Fiscal Year\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"Date\", type datetime}, {\"Calendar Year\", Int64.Type}, {\"Calendar Month Number\", Int64.Type}, {\"Month\", type text}, {\"Short Month\", type text}, {\"Fiscal Year\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "dataCategory": "Time"
+      },
+      {
+        "name": "Dimension City",
+        "columns": [
+          {
+            "name": "City Key",
+            "dataType": "int64",
+            "sourceColumn": "City Key",
+            "isHidden": true,
+            "summarizeBy": "none"
+          },
+          {
+            "name": "City",
+            "dataType": "string",
+            "sourceColumn": "City",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "State Province",
+            "dataType": "string",
+            "sourceColumn": "State Province",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Country",
+            "dataType": "string",
+            "sourceColumn": "Country",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Continent",
+            "dataType": "string",
+            "sourceColumn": "Continent",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Sales Territory",
+            "dataType": "string",
+            "sourceColumn": "Sales Territory",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Region",
+            "dataType": "string",
+            "sourceColumn": "Region",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Dimension City",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(\"localhost\\TABULAR\", \"WideWorldImportersDW\"),",
+                "    Dimension_City = Source{[Schema=\"Dimension\",Item=\"City\"]}[Data],",
+                "    Selected = Table.SelectColumns(Dimension_City, {\"City Key\", \"City\", \"State Province\", \"Country\", \"Continent\", \"Sales Territory\", \"Region\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"City Key\", Int64.Type}, {\"City\", type text}, {\"State Province\", type text}, {\"Country\", type text}, {\"Continent\", type text}, {\"Sales Territory\", type text}, {\"Region\", type text}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Dimension Customer",
+        "columns": [
+          {
+            "name": "Customer Key",
+            "dataType": "int64",
+            "sourceColumn": "Customer Key",
+            "isHidden": true,
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Customer",
+            "dataType": "string",
+            "sourceColumn": "Customer",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Bill To Customer",
+            "dataType": "string",
+            "sourceColumn": "Bill To Customer",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Category",
+            "dataType": "string",
+            "sourceColumn": "Category",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Buying Group",
+            "dataType": "string",
+            "sourceColumn": "Buying Group",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Dimension Customer",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(\"localhost\\TABULAR\", \"WideWorldImportersDW\"),",
+                "    Dimension_Customer = Source{[Schema=\"Dimension\",Item=\"Customer\"]}[Data],",
+                "    Selected = Table.SelectColumns(Dimension_Customer, {\"Customer Key\", \"Customer\", \"Bill To Customer\", \"Category\", \"Buying Group\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"Customer Key\", Int64.Type}, {\"Customer\", type text}, {\"Bill To Customer\", type text}, {\"Category\", type text}, {\"Buying Group\", type text}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Dimension Stock Item",
+        "columns": [
+          {
+            "name": "Stock Item Key",
+            "dataType": "int64",
+            "sourceColumn": "Stock Item Key",
+            "isHidden": true,
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Stock Item",
+            "dataType": "string",
+            "sourceColumn": "Stock Item",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Color",
+            "dataType": "string",
+            "sourceColumn": "Color",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Size",
+            "dataType": "string",
+            "sourceColumn": "Size",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Brand",
+            "dataType": "string",
+            "sourceColumn": "Brand",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Is Chiller Stock",
+            "dataType": "boolean",
+            "sourceColumn": "Is Chiller Stock"
+          },
+          {
+            "name": "Unit Price",
+            "dataType": "double",
+            "sourceColumn": "Unit Price",
+            "summarizeBy": "none"
+          },
+          {
+            "type": "calculated",
+            "name": "Price Band",
+            "dataType": "string",
+            "isDataTypeInferred": true,
+            "summarizeBy": "none",
+            "expression": [
+              "SWITCH(",
+              "    TRUE(),",
+              "    'Dimension Stock Item'[Unit Price] <= 0, \"0 Unknown\",",
+              "    'Dimension Stock Item'[Unit Price] < 10, \"1 Low (<10)\",",
+              "    'Dimension Stock Item'[Unit Price] < 50, \"2 Medium (10 to <50)\",",
+              "    'Dimension Stock Item'[Unit Price] < 200, \"3 High (50 to <200)\",",
+              "    \"4 Premium (200+)\"",
+              ")"
+            ]
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Dimension Stock Item",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(\"localhost\\TABULAR\", \"WideWorldImportersDW\"),",
+                "    #\"Dimension_Stock Item\" = Source{[Schema=\"Dimension\",Item=\"Stock Item\"]}[Data],",
+                "    Selected = Table.SelectColumns(#\"Dimension_Stock Item\", {\"Stock Item Key\", \"Stock Item\", \"Color\", \"Size\", \"Brand\", \"Is Chiller Stock\", \"Unit Price\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"Stock Item Key\", Int64.Type}, {\"Stock Item\", type text}, {\"Color\", type text}, {\"Size\", type text}, {\"Brand\", type text}, {\"Is Chiller Stock\", type logical}, {\"Unit Price\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Dimension Employee",
+        "columns": [
+          {
+            "name": "Employee Key",
+            "dataType": "int64",
+            "sourceColumn": "Employee Key",
+            "isHidden": true,
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Employee",
+            "dataType": "string",
+            "sourceColumn": "Employee",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Is Salesperson",
+            "dataType": "boolean",
+            "sourceColumn": "Is Salesperson"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Dimension Employee",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(\"localhost\\TABULAR\", \"WideWorldImportersDW\"),",
+                "    Dimension_Employee = Source{[Schema=\"Dimension\",Item=\"Employee\"]}[Data],",
+                "    Selected = Table.SelectColumns(Dimension_Employee, {\"Employee Key\", \"Employee\", \"Is Salesperson\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"Employee Key\", Int64.Type}, {\"Employee\", type text}, {\"Is Salesperson\", type logical}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "bd8c7463ce1999d6c45c",
+        "fromTable": "Fact Sale",
+        "fromColumn": "Invoice Date Key",
+        "toTable": "Dimension Date",
+        "toColumn": "Date"
+      },
+      {
+        "name": "61c6756cc6469bc2f631",
+        "fromTable": "Fact Sale",
+        "fromColumn": "Delivery Date Key",
+        "toTable": "Dimension Date",
+        "toColumn": "Date",
+        "isActive": false
+      },
+      {
+        "name": "1c7606bdfd994802528d",
+        "fromTable": "Fact Sale",
+        "fromColumn": "City Key",
+        "toTable": "Dimension City",
+        "toColumn": "City Key"
+      },
+      {
+        "name": "c00ba7046ae5e8e99706",
+        "fromTable": "Fact Sale",
+        "fromColumn": "Customer Key",
+        "toTable": "Dimension Customer",
+        "toColumn": "Customer Key"
+      },
+      {
+        "name": "334b65b2ceb60ae76316",
+        "fromTable": "Fact Sale",
+        "fromColumn": "Stock Item Key",
+        "toTable": "Dimension Stock Item",
+        "toColumn": "Stock Item Key"
+      },
+      {
+        "name": "184e910da28187fbb485",
+        "fromTable": "Fact Sale",
+        "fromColumn": "Salesperson Key",
+        "toTable": "Dimension Employee",
+        "toColumn": "Employee Key"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"Fact Sale\",\"Dimension Date\",\"Dimension City\",\"Dimension Customer\",\"Dimension Stock Item\",\"Dimension Employee\"]"
+      },
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "e667f1535d7cb117058f",
+  "position": {
+    "x": 20,
+    "y": 102,
+    "z": 40,
+    "height": 30,
+    "width": 235,
+    "tabOrder": 40
+  },
+  "visual": {
+    "visualType": "bookmarkNavigator",
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {}
+  }
+}

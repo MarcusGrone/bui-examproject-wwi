@@ -1,0 +1,93 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.2.0/schema.json",
+  "displayName": "Year",
+  "name": "e23e1acb468b277dc00c",
+  "options": {
+    "applyOnlyToTargetVisuals": true,
+    "targetVisualNames": [
+      "2f240467dd09f1f15c3c",
+      "c858dcd33d0748b58cce",
+      "85769c5392f05527c622",
+      "ed0e69fa557e017be31b",
+      "47bc1beb2f436b150c16",
+      "fa51f4ae331a5cd51e12",
+      "1dbba9cd73507b690263",
+      "46261cf1a71ce277d21d",
+      "f15bc5fe1f8cc8556cac"
+    ],
+    "suppressData": true
+  },
+  "explorationState": {
+    "version": "1.0",
+    "activeSection": "a86a6d480bb3f00aeaeb",
+    "sections": {
+      "a86a6d480bb3f00aeaeb": {
+        "visualContainers": {
+          "2f240467dd09f1f15c3c": {
+            "singleVisual": {
+              "visualType": "pivotTable"
+            }
+          },
+          "c858dcd33d0748b58cce": {
+            "singleVisual": {
+              "visualType": "pivotTable"
+            }
+          },
+          "85769c5392f05527c622": {
+            "singleVisual": {
+              "visualType": "pivotTable",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "ed0e69fa557e017be31b": {
+            "singleVisual": {
+              "visualType": "pivotTable",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "47bc1beb2f436b150c16": {
+            "singleVisual": {
+              "visualType": "pivotTable",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "fa51f4ae331a5cd51e12": {
+            "singleVisual": {
+              "visualType": "pivotTable",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "1dbba9cd73507b690263": {
+            "singleVisual": {
+              "visualType": "lineClusteredColumnComboChart"
+            }
+          },
+          "46261cf1a71ce277d21d": {
+            "singleVisual": {
+              "visualType": "lineClusteredColumnComboChart",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "f15bc5fe1f8cc8556cac": {
+            "singleVisual": {
+              "visualType": "lineClusteredColumnComboChart",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

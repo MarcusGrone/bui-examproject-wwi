@@ -3,6 +3,7 @@
   "compatibilityLevel": 1500,
   "model": {
     "culture": "da-DK",
+    "discourageImplicitMeasures": true,
     "dataSources": [
       {
         "type": "structured",
@@ -430,6 +431,44 @@
                 "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1030\" DisplayName=\"kr. Danish (Denmark)\" Symbol=\"kr.\" PositivePattern=\"3\" NegativePattern=\"8\" /></Format>"
               }
             ]
+          },
+          {
+            "name": "Sales KPI",
+            "expression": "[Sales Comparable]",
+            "formatString": "#,0.00 \"kr.\";-#,0.00 \"kr.\";#,0.00 \"kr.\"",
+            "kpi": {
+              "description": "Comparable net sales against the comparable prior-year sales increased by 8%.",
+              "targetDescription": "Sales PY Comparable x 1.08",
+              "targetExpression": "[Sales PY Comparable] * 1.08",
+              "targetFormatString": "#,0.00 \"kr.\";-#,0.00 \"kr.\";#,0.00 \"kr.\"",
+              "statusGraphic": "Three Symbols UnCircled Colored",
+              "statusDescription": "Green: at or above target. Yellow: at least 90% of target. Red: below 90% of target.",
+              "statusExpression": [
+                "VAR Actual = [Sales Comparable]",
+                "VAR Target = [Sales PY Comparable] * 1.08",
+                "VAR Ratio = DIVIDE(Actual, Target)",
+                "RETURN",
+                "IF(ISBLANK(Ratio), BLANK(), IF(Ratio >= 1, 1, IF(Ratio >= 0.9, 0, -1)))"
+              ]
+            }
+          },
+          {
+            "name": "Margin KPI",
+            "expression": "[Profit Margin %]",
+            "formatString": "0.00 %;-0.00 %;0.00 %",
+            "kpi": {
+              "description": "Profit margin against a 50% target.",
+              "targetDescription": "50% profit margin",
+              "targetExpression": "0.5",
+              "targetFormatString": "0.00 %;-0.00 %;0.00 %",
+              "statusGraphic": "Three Symbols UnCircled Colored",
+              "statusDescription": "Green: at or above 50%. Yellow: at least 49%. Red: below 49%.",
+              "statusExpression": [
+                "VAR Actual = [Profit Margin %]",
+                "RETURN",
+                "IF(ISBLANK(Actual), BLANK(), IF(Actual >= 0.5, 1, IF(Actual >= 0.49, 0, -1)))"
+              ]
+            }
           }
         ]
       },
@@ -577,16 +616,19 @@
           {
             "name": "City",
             "dataType": "string",
+            "dataCategory": "City",
             "sourceColumn": "City"
           },
           {
             "name": "State Province",
             "dataType": "string",
+            "dataCategory": "StateOrProvince",
             "sourceColumn": "State Province"
           },
           {
             "name": "Country",
             "dataType": "string",
+            "dataCategory": "Country",
             "sourceColumn": "Country"
           },
           {
@@ -633,6 +675,22 @@
             "name": "Lineage Key",
             "dataType": "int64",
             "sourceColumn": "Lineage Key"
+          },
+          {
+            "type": "calculated",
+            "name": "Map State",
+            "dataType": "string",
+            "isDataTypeInferred": true,
+            "dataCategory": "StateOrProvince",
+            "expression": "IF('Dimension City'[State Province] = \"N/A\", BLANK(), IF(LEFT('Dimension City'[State Province], 11) = \"Puerto Rico\", \"Puerto Rico\", TRIM(SUBSTITUTE(SUBSTITUTE('Dimension City'[State Province], \"[E]\", \"\"), \" (US Territory)\", \"\")) & \", \" & 'Dimension City'[Country]))"
+          },
+          {
+            "type": "calculated",
+            "name": "Map City",
+            "dataType": "string",
+            "isDataTypeInferred": true,
+            "dataCategory": "City",
+            "expression": "IF('Dimension City'[State Province] = \"N/A\", BLANK(), 'Dimension City'[City] & \", \" & 'Dimension City'[Map State])"
           }
         ],
         "partitions": [
@@ -990,6 +1048,120 @@
                 "in",
                 "    Selected_Columns"
               ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Time Calculation",
+        "calculationGroup": {
+          "calculationItems": [
+            {
+              "name": "Current",
+              "expression": "SELECTEDMEASURE()",
+              "ordinal": 0
+            },
+            {
+              "name": "YTD",
+              "expression": "CALCULATE(SELECTEDMEASURE(), DATESYTD('Dimension Date'[Date]))",
+              "ordinal": 1
+            },
+            {
+              "name": "QTD",
+              "expression": "CALCULATE(SELECTEDMEASURE(), DATESQTD('Dimension Date'[Date]))",
+              "ordinal": 2
+            },
+            {
+              "name": "Prior Year",
+              "expression": "CALCULATE(SELECTEDMEASURE(), SAMEPERIODLASTYEAR('Dimension Date'[Date]))",
+              "ordinal": 3
+            },
+            {
+              "name": "YoY",
+              "expression": [
+                "VAR Cur = SELECTEDMEASURE()",
+                "VAR PY = CALCULATE(SELECTEDMEASURE(), SAMEPERIODLASTYEAR('Dimension Date'[Date]))",
+                "RETURN",
+                "IF(NOT ISBLANK(Cur) && NOT ISBLANK(PY), Cur - PY)"
+              ],
+              "ordinal": 4
+            },
+            {
+              "name": "YoY %",
+              "expression": [
+                "VAR Cur = SELECTEDMEASURE()",
+                "VAR PY = CALCULATE(SELECTEDMEASURE(), SAMEPERIODLASTYEAR('Dimension Date'[Date]))",
+                "RETURN",
+                "IF(NOT ISBLANK(Cur) && NOT ISBLANK(PY), DIVIDE(Cur - PY, PY))"
+              ],
+              "formatStringDefinition": {
+                "expression": "\"0.00 %;-0.00 %;0.00 %\""
+              },
+              "ordinal": 5
+            },
+            {
+              "name": "Prior Year (Comparable)",
+              "expression": [
+                "VAR CutoffDate = [Last Sale Date]",
+                "VAR AllDates = CALCULATETABLE(VALUES('Dimension Date'[Date]), REMOVEFILTERS('Dimension Date'))",
+                "VAR ComparableDates =",
+                "    FILTER(",
+                "        VALUES('Dimension Date'[Date]),",
+                "        VAR D = 'Dimension Date'[Date]",
+                "        RETURN",
+                "            NOT ISBLANK(D) && D <= CutoffDate && NOT (MONTH(D) = 2 && DAY(D) = 29) && CONTAINS(AllDates, 'Dimension Date'[Date], EDATE(D, -12))",
+                "    )",
+                "VAR PreviousDates = SELECTCOLUMNS(ComparableDates, \"PriorDate\", EDATE('Dimension Date'[Date], -12))",
+                "RETURN",
+                "CALCULATE(SELECTEDMEASURE(), REMOVEFILTERS('Dimension Date'), TREATAS(PreviousDates, 'Dimension Date'[Date]))"
+              ],
+              "ordinal": 6
+            },
+            {
+              "name": "YoY % (Comparable)",
+              "expression": [
+                "VAR CutoffDate = [Last Sale Date]",
+                "VAR AllDates = CALCULATETABLE(VALUES('Dimension Date'[Date]), REMOVEFILTERS('Dimension Date'))",
+                "VAR ComparableDates =",
+                "    FILTER(",
+                "        VALUES('Dimension Date'[Date]),",
+                "        VAR D = 'Dimension Date'[Date]",
+                "        RETURN",
+                "            NOT ISBLANK(D) && D <= CutoffDate && NOT (MONTH(D) = 2 && DAY(D) = 29) && CONTAINS(AllDates, 'Dimension Date'[Date], EDATE(D, -12))",
+                "    )",
+                "VAR PreviousDates = SELECTCOLUMNS(ComparableDates, \"PriorDate\", EDATE('Dimension Date'[Date], -12))",
+                "VAR Cur = CALCULATE(SELECTEDMEASURE(), KEEPFILTERS(ComparableDates))",
+                "VAR PY = CALCULATE(SELECTEDMEASURE(), REMOVEFILTERS('Dimension Date'), TREATAS(PreviousDates, 'Dimension Date'[Date]))",
+                "RETURN",
+                "IF(NOT ISBLANK(Cur) && NOT ISBLANK(PY), DIVIDE(Cur - PY, PY))"
+              ],
+              "formatStringDefinition": {
+                "expression": "\"0.00 %;-0.00 %;0.00 %\""
+              },
+              "ordinal": 7
+            }
+          ]
+        },
+        "columns": [
+          {
+            "name": "Time Calculation",
+            "dataType": "string",
+            "sourceColumn": "Name",
+            "sortByColumn": "Ordinal"
+          },
+          {
+            "name": "Ordinal",
+            "dataType": "int64",
+            "isHidden": true,
+            "sourceColumn": "Ordinal"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Time Calculation",
+            "mode": "import",
+            "source": {
+              "type": "calculationGroup"
             }
           }
         ]
